@@ -96,13 +96,13 @@ function gZonas(zonas) {
 }
 
 /* ---------- Anillo de puntuación (stat tile) ---------- */
-function anillo(valor, etiqueta, estado, tam = 76) {
+function anillo(valor, etiqueta, estado, tam = 76, texto = null) {
   const r = 30, c = 2 * Math.PI * r, col = COL[estado] || COL.s1, v = Math.max(0, Math.min(100, valor ?? 0));
   return `<div class="anillo" style="min-width:${tam}px"><div class="ring" style="width:${tam}px;height:${tam}px"><svg viewBox="0 0 76 76" width="${tam}" height="${tam}">
     <circle cx="38" cy="38" r="${r}" fill="none" stroke="${COL.grid}" stroke-width="7"/>
     <circle cx="38" cy="38" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"
       stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 38 38)"/></svg>
-    <b style="font-size:${Math.round(tam / 4)}px">${valor == null ? "–" : valor}</b></div>${etiqueta ? `<span>${etiqueta}</span>` : ""}</div>`;
+    <b style="font-size:${Math.round(tam / (texto && texto.length > 3 ? 4.6 : 4))}px">${texto ?? (valor == null ? "–" : valor)}</b></div>${etiqueta ? `<span>${etiqueta}</span>` : ""}</div>`;
 }
 const estadoDe = v => v == null ? "s1" : v >= 85 ? "good" : v >= 60 ? "warning" : "critical";
 const chipEstado = (estado, texto) => `<span class="est est-${estado}"><b>${ICONO[estado] || "•"}</b>${texto}</span>`;
@@ -403,4 +403,139 @@ async function preguntarClaude() {
   toast(copiado ? "📋 Copiado. Abriendo Claude…" : "No se pudo copiar: copia el texto de abajo", 3000);
   const url = "https://claude.ai/new" + (txt.length < 6000 ? "?q=" + encodeURIComponent(txt) : "");
   setTimeout(() => window.open(url, "_blank", "noopener"), 400);
+}
+
+
+/* =====================================================================
+   VISTA RESUMEN: km por disciplina, objetivos, intensidad
+   ===================================================================== */
+const DISC = [["Carretera", "#3987e5"], ["Gravel", "#d95926"], ["MTB", "#199e70"], ["Rodillo", "#c98500"],
+              ["Correr", "#d55181"], ["Fuerza", "#9085e9"], ["Otros", "#e66767"]];
+const COL_D = Object.fromEntries(DISC);
+let periodo = "semana";
+const metas = () => ({ km_semana: 150, km_anio: 6000, min_intensidad: 150, horas_semana: 6, ...(cfg?.metas || {}) });
+
+function sumarRegs(regs) {
+  const r = { km: {}, h: {}, n: 0, desnivel: 0, tss: 0, imod: 0, ivig: 0 };
+  for (const x of regs) {
+    for (const [k, v] of Object.entries(x.km || {})) r.km[k] = (r.km[k] || 0) + v;
+    for (const [k, v] of Object.entries(x.h || {})) r.h[k] = (r.h[k] || 0) + v;
+    for (const k of ["n", "desnivel", "tss", "imod", "ivig"]) r[k] += x[k] || 0;
+  }
+  return r;
+}
+const totKm = r => Object.values(r.km).reduce((a, b) => a + b, 0);
+const totH = r => Object.values(r.h).reduce((a, b) => a + b, 0);
+const intens = r => Math.round(r.imod + 2 * r.ivig);
+
+function datosPeriodo(est) {
+  const S = est.semanas, M = est.meses, anio = est.hoy.slice(0, 4), m = metas();
+  if (periodo === "semana") return { act: S[S.length - 1], prev: S[S.length - 2], nombre: "esta semana", prevNombre: "semana pasada",
+    metaKm: m.km_semana, metaInt: m.min_intensidad, metaH: m.horas_semana };
+  if (periodo === "mes") return { act: M[M.length - 1], prev: M[M.length - 2], nombre: "este mes", prevNombre: "mes pasado",
+    metaKm: Math.round(m.km_anio / 12), metaInt: Math.round(m.min_intensidad * 52 / 12), metaH: Math.round(m.horas_semana * 52 / 12) };
+  const regs = M.filter(x => x.mes.startsWith(anio)), meses = regs.length;
+  return { act: sumarRegs(regs), prev: null, nombre: `en ${anio}`, metaKm: m.km_anio,
+    metaInt: m.min_intensidad * 52, metaH: m.horas_semana * 52, parcial: meses };
+}
+
+function gDonut(km) {
+  const ent = DISC.filter(([d]) => km[d] > 0).map(([d, c]) => [d, c, km[d]]);
+  const total = ent.reduce((a, e) => a + e[2], 0), R = 70, r = 48, C = 90;
+  if (!total) return `<div class="empty sm">Sin kilómetros en este periodo</div>`;
+  let ang = -Math.PI / 2, s = "";
+  const hueco = ent.length > 1 ? 0.025 : 0;
+  for (const [d, c, v] of ent) {
+    const a = v / total * Math.PI * 2, a0 = ang + hueco / 2, a1 = ang + a - hueco / 2;
+    const p = (rad, t) => `${C + rad * Math.cos(t)},${C + rad * Math.sin(t)}`, big = a1 - a0 > Math.PI ? 1 : 0;
+    s += ent.length === 1 ? `<circle cx="${C}" cy="${C}" r="${(R + r) / 2}" fill="none" stroke="${c}" stroke-width="${R - r}"><title>${d}</title></circle>`
+      : `<path d="M${p(R, a0)} A${R},${R} 0 ${big} 1 ${p(R, a1)} L${p(r, a1)} A${r},${r} 0 ${big} 0 ${p(r, a0)}Z" fill="${c}"><title>${d}: ${v.toFixed(0)} km</title></path>`;
+    ang += a;
+  }
+  const filas = ent.map(([d, c, v]) => `<div class="lf"><span><i style="background:${c}"></i>${d}</span><b>${v.toFixed(0)} km</b><span class="mut">${Math.round(v / total * 100)} %</span></div>`).join("");
+  return `<div class="donut"><svg viewBox="0 0 180 180" width="136" height="136">${s}
+      <text x="90" y="88" text-anchor="middle" class="dn">${total.toFixed(0)}</text><text x="90" y="108" text-anchor="middle" class="dl">km</text></svg>
+    <div class="lfs">${filas}</div></div>`;
+}
+
+function gApiladas({ etiquetas, capas, alto = 160, meta = null, metaLabel = "", unidad = "", destacar = -1 }) {
+  // capas: [{nombre, color, v:[...]}] ; un único eje Y
+  const id = "g" + (++grafId), W = anchoGraf(), H = alto, PL = 34, PR = 8, PT = 14, PB = 20, n = etiquetas.length;
+  const tot = etiquetas.map((_, i) => capas.reduce((a, c) => a + (c.v[i] || 0), 0));
+  const max = Math.max(1, ...tot, meta || 0) * 1.1, paso = (W - PL - PR) / n, bw = Math.min(30, Math.max(4, paso - 4));
+  const Y = v => PT + (max - v) * (H - PT - PB) / max;
+  let s = "";
+  for (let k = 0; k <= 3; k++) { const v = max * k / 3, y = Y(v);
+    s += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" stroke="${COL.grid}" vector-effect="non-scaling-stroke"/><text x="${PL - 5}" y="${y + 3.5}" text-anchor="end" class="gt">${Math.round(v)}</text>`; }
+  etiquetas.forEach((et, i) => {
+    const x = PL + i * paso + (paso - bw) / 2; let base = 0;
+    const segs = capas.filter(c => (c.v[i] || 0) > 0);
+    segs.forEach((c, k) => {
+      const v = c.v[i], y1 = Y(base + v), y0 = Y(base), h = Math.max(0, y0 - y1 - (k < segs.length - 1 ? 1.5 : 0));
+      const top = k === segs.length - 1, rr = top ? Math.min(4, bw / 2, h) : 0;
+      s += top ? `<path d="M${x},${y1 + h}V${y1 + rr}Q${x},${y1} ${x + rr},${y1}H${x + bw - rr}Q${x + bw},${y1} ${x + bw},${y1 + rr}V${y1 + h}Z" fill="${c.color}" ${i === destacar ? 'fill-opacity=".55"' : ""}/>`
+        : `<rect x="${x}" y="${y1}" width="${bw}" height="${h}" fill="${c.color}" ${i === destacar ? 'fill-opacity=".55"' : ""}/>`;
+      base += v;
+    });
+    if (i % Math.ceil(n / 6) === 0 || i === n - 1) s += `<text x="${x + bw / 2}" y="${H - 5}" text-anchor="middle" class="gt">${et}</text>`;
+  });
+  if (meta) s += `<line x1="${PL}" x2="${W - PR}" y1="${Y(meta)}" y2="${Y(meta)}" stroke="#fff" stroke-opacity=".55" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+    <text x="${W - PR - 2}" y="${Y(meta) - 4}" text-anchor="end" class="gt" style="fill:#e8ebf0">${metaLabel}</text>`;
+  const detalle = etiquetas.map((_, i) => capas.filter(c => c.v[i] > 0).map(c => `<i style="background:${c.color}"></i>${c.nombre}: ${Math.round(c.v[i])}`).join("<br>"));
+  GRAF[id] = { barras: true, valores: tot.map(Math.round), etiquetas, detalle, unidad, n, PL, PR, W };
+  const leyenda = `<div class="leyenda" style="flex-wrap:wrap">${capas.filter(c => c.v.some(v => v > 0)).map(c => `<span><i style="background:${c.color}"></i>${c.nombre}</span>`).join("")}</div>`;
+  return `${leyenda}<div class="graf" data-g="${id}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:${H}px">${s}</svg><div class="tip" style="display:none"></div></div>`;
+}
+
+function delta(act, prev, unidad = "") {
+  if (prev == null || !isFinite(prev)) return "";
+  const d = act - prev; if (Math.abs(d) < 0.5) return `<span class="dl0">= que antes</span>`;
+  return `<span class="${d > 0 ? "dlup" : "dldn"}">${d > 0 ? "▲" : "▼"} ${Math.abs(Math.round(d))}${unidad}</span>`;
+}
+
+function vResumen() {
+  const est = panel?.estadisticas;
+  if (!est) return `<div class="card empty">El resumen aparecerá tras la próxima actualización.<br><br><button class="b pri" onclick="lanzarInforme()">Actualizar ahora</button></div>`;
+  const P = datosPeriodo(est), a = P.act, pv = P.prev, km = totKm(a), h = totH(a), it = intens(a);
+  const pk = P.metaKm ? Math.round(km / P.metaKm * 100) : null, pi = Math.round(it / P.metaInt * 100), ph = Math.round(h / P.metaH * 100);
+  const estado = v => v >= 100 ? "good" : v >= 60 ? "s1" : "warning";
+  let o = `<div class="seg per">${[["semana", "Semana"], ["mes", "Mes"], ["anio", "Año"]].map(([k, t]) =>
+      `<button class="${periodo === k ? "on" : ""}" onclick="periodo='${k}';pintar()">${t}</button>`).join("")}</div>`;
+  o += `<div class="card"><div class="sub" style="margin-top:0">Kilómetros ${P.nombre}</div>${gDonut(a.km)}</div>`;
+  o += `<h2>Objetivos ${P.nombre}</h2><div class="card"><div class="anillos">
+      ${anillo(pk, `${Math.round(km)} / ${P.metaKm} km`, estado(pk), 84, pk + "%")}
+      ${anillo(pi, `${it} / ${P.metaInt} min intens.`, estado(pi), 84, pi + "%")}
+      ${anillo(ph, `${h >= 100 ? Math.round(h) : h.toFixed(1)} / ${P.metaH} h`, estado(ph), 84, ph + "%")}</div>
+      <p class="ayuda">Porcentaje del objetivo. Minutos de intensidad: moderados (zonas 2-3) cuentan ×1 y vigorosos (zona 4 o más) ×2, como en Garmin.${P.parcial ? ` Año en curso: ${P.parcial} de 12 meses.` : ""}</p></div>`;
+  o += `<div class="chips c4">
+      <div class="chip"><b>${a.n}</b><span>Actividades ${delta(a.n, pv?.n)}</span></div>
+      <div class="chip"><b>${h >= 100 ? Math.round(h) : h.toFixed(1)}</b><span>Horas ${pv ? delta(h, totH(pv), " h") : ""}</span></div>
+      <div class="chip"><b>${Math.round(a.desnivel).toLocaleString("es-ES")}</b><span>m desnivel ${delta(a.desnivel, pv?.desnivel, " m")}</span></div>
+      <div class="chip"><b>${Math.round(a.tss)}</b><span>TSS ${delta(a.tss, pv?.tss)}</span></div></div>
+      ${pv ? `<p class="ayuda" style="margin:-4px 4px 12px">Flechas: diferencia con la ${P.prevNombre}.</p>` : ""}`;
+
+  const S = est.semanas.slice(-16), conKm = DISC.filter(([d]) => d !== "Fuerza");
+  o += `<h2>Kilómetros por semana</h2><div class="card">${gApiladas({ etiquetas: S.map(s => fCorta(s.inicio)),
+      capas: conKm.map(([d, c]) => ({ nombre: d, color: c, v: S.map(s => s.km[d] || 0) })), meta: metas().km_semana,
+      metaLabel: `objetivo ${metas().km_semana} km`, unidad: "km", destacar: S.length - 1 })}
+    <p class="ayuda">La barra más clara es la semana en curso. Toca una barra para ver el detalle.</p></div>`;
+  o += `<h2>Minutos de intensidad por semana</h2><div class="card">${gApiladas({ etiquetas: S.map(s => fCorta(s.inicio)),
+      capas: [{ nombre: "Moderados", color: "#3987e5", v: S.map(s => s.imod) }, { nombre: "Vigorosos ×2", color: "#d95926", v: S.map(s => 2 * s.ivig) }],
+      meta: metas().min_intensidad, metaLabel: `objetivo ${metas().min_intensidad}`, unidad: "min", destacar: S.length - 1, alto: 140 })}</div>`;
+  const M = est.meses;
+  o += `<h2>Kilómetros por mes</h2><div class="card">${gApiladas({ etiquetas: M.map(m => MES[+m.mes.slice(5) - 1]),
+      capas: conKm.map(([d, c]) => ({ nombre: d, color: c, v: M.map(m => m.km[d] || 0) })), meta: Math.round(metas().km_anio / 12),
+      metaLabel: `objetivo ${Math.round(metas().km_anio / 12)} km`, unidad: "km", destacar: M.length - 1 })}</div>`;
+  const hs = DISC.filter(([d]) => a.h[d] > 0), maxh = Math.max(...hs.map(([d]) => a.h[d]), 0.1);
+  o += `<h2>Horas por disciplina ${P.nombre}</h2><div class="card">${hs.length ? hs.map(([d, c]) =>
+      `<div class="hb"><span>${d}</span><div class="pista"><i class="real" style="width:${a.h[d] / maxh * 100}%;background:${c}"></i></div><b>${hms(a.h[d] * 3600)}</b></div>`).join("") : `<div class="empty sm">Sin actividades</div>`}</div>`;
+  const m = metas();
+  o += `<h2>Mis objetivos</h2><div class="card"><div class="grid2">
+      <div><label>Km por semana</label><input type="number" inputmode="numeric" value="${m.km_semana}" onchange="cfg.metas={...metas(),km_semana:+this.value}"></div>
+      <div><label>Km al año</label><input type="number" inputmode="numeric" value="${m.km_anio}" onchange="cfg.metas={...metas(),km_anio:+this.value}"></div>
+      <div><label>Min. intensidad / semana</label><input type="number" inputmode="numeric" value="${m.min_intensidad}" onchange="cfg.metas={...metas(),min_intensidad:+this.value}"></div>
+      <div><label>Horas por semana</label><input type="number" inputmode="numeric" step="0.5" value="${m.horas_semana}" onchange="cfg.metas={...metas(),horas_semana:+this.value}"></div></div>
+      <div class="btns" style="grid-template-columns:1fr;margin-top:14px"><button class="b pri" onclick="guardarConfig('Objetivos de volumen actualizados');pintar()">Guardar objetivos</button></div>
+      <p class="ayuda">La OMS recomienda al menos 150 minutos de intensidad a la semana; para preparar tus pruebas lo normal es bastante más.</p></div>`;
+  return o;
 }
