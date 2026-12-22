@@ -1,0 +1,150 @@
+"use strict";
+/* Une las pantallas nuevas (panel.js) con las de siempre (clasico.js y graficos.js). */
+
+/* Sesiones de fuerza: viven en fuerza.json, en el repositorio privado.
+   Cada cambio se apunta primero en el móvil y se envía después; si no hay red, espera. */
+const Fuerza = {
+  base: { sesiones: [], musculos: {} }, ops: LS.get("p27-ops", []), enviando: false, fallo: "",
+  aplica(b, ops) {
+    let s = [...(b.sesiones || [])]; const m = { ...(b.musculos || {}) };
+    for (const o of ops) {
+      if (o.op === "add" && !s.some(x => x.id === o.w.id)) s.push(o.w);
+      if (o.op === "del") s = s.filter(x => x.id !== o.id);
+      if (o.op === "mus") m[o.k] = o.v;
+    }
+    return { sesiones: s, musculos: m };
+  },
+  get sesiones() { return this.aplica(this.base, this.ops).sesiones; },
+  get musculos() { return this.aplica(this.base, this.ops).musculos; },
+  estado() {
+    if (demo()) return "Modo demo: no se guarda";
+    if (this.enviando) return "Guardando en tu repositorio privado";
+    if (this.ops.length) return "Pendiente de enviar" + (this.fallo ? ": " + esc(this.fallo) : "");
+    return "Guardado en tu repositorio privado";
+  },
+  avisa() { const e = $("#fest"); if (e) e.innerHTML = this.estado(); },
+  haz(op) { this.ops.push(op); if (demo()) return; LS.set("p27-ops", this.ops); this.envia(); },
+  async lee() {
+    try { return await leerArchivo("fuerza.json"); }
+    catch (e) { if (/^404/.test(e.message)) return { json: { sesiones: [], musculos: {} }, sha: undefined }; throw e; }
+  },
+  async envia() {
+    if (this.enviando || demo() || !this.ops.length) return;
+    this.enviando = true; this.fallo = ""; this.avisa();
+    let choques = 0;
+    try {
+      while (this.ops.length) {
+        const n = this.ops.length, r = await this.lee(), nuevo = this.aplica(r.json, this.ops.slice(0, n));
+        try {
+          await gh(`${repo()}/contents/fuerza.json`, { method: "PUT", body: JSON.stringify({
+            message: "Sesiones de fuerza", content: b64enc(JSON.stringify(nuevo, null, 1) + "\n"), ...(r.sha ? { sha: r.sha } : {}) }) });
+        } catch (e) { if (/^(409|422)/.test(e.message) && ++choques < 4) continue; throw e; }
+        this.base = nuevo; this.ops = this.ops.slice(n); LS.set("p27-ops", this.ops);
+      }
+    } catch (e) { this.fallo = navigator.onLine ? e.message : "sin conexión"; }
+    this.enviando = false; this.avisa();
+  }
+};
+addEventListener("online", () => Fuerza.envia());
+
+const App = {
+  panel: null, datos: null, planes: [],
+  CLASICAS: { plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
+  ruta() { return location.hash.slice(1) || "hoy"; },
+  modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
+  marca(id) {
+    document.querySelectorAll("#rail a").forEach(a => {
+      const o = a.hash === "#" + id; a.classList.toggle("on", o);
+      o ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    });
+  },
+  cuando() {
+    if (demo()) return "datos de ejemplo";
+    const h = runInforme && new Date(runInforme.updated_at || runInforme.created_at);
+    return h ? "actualizado " + h.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "datos del " + fCorta(panel.generado_dia);
+  },
+  boton() {
+    return `<div class="barra" style="margin:-8px 0 18px"><button class="btn s" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "Actualizando, 1 minuto" : "Actualizar ahora"}</button>${demo() ? `<a class="volver" href="#ajustes">Conectar tus datos</a>` : ""}</div>`;
+  },
+  monta() {
+    if (!panel) { this.panel = null; return; }
+    const ses = {}; this.planes.concat(plan?.sesiones || []).forEach(s => { if (s.fecha) ses[s.fecha] = s; });
+    this.panel = montarPanel({ panel, informes: informes || [], plan: { semana: plan?.semana, fase: plan?.fase }, planificados: Object.values(ses),
+      metas: metas(), lesiones: cfg?.lesiones || [] });
+  },
+  menu() {
+    this.modo("nuevo"); this.marca("mas");
+    const t = { plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
+    $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}"><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></a>`).join("")}</div>`;
+  },
+  clasica(k) {
+    tab = k === "metas" ? "resumen" : k; this.modo("viejo"); this.marca("mas");
+    $("#titulo").textContent = this.CLASICAS[k]; pintarSeguro();
+  },
+  pintar(an = false) {
+    try {
+      const k = this.ruta();
+      if (this.CLASICAS[k]) return this.clasica(k);
+      if (k === "mas") return this.menu();
+      if (!cfg && !panel) { this.modo("nuevo"); $("#v").innerHTML = `<p class="hechos">Cargando tus datos</p>`; return; }
+      this.monta();
+      if (!this.panel) { this.modo("nuevo"); $("#v").innerHTML = `<h1>Aún no hay datos.</h1><p class="hechos">Pulsa el botón para pedirlos.</p>${this.boton()}`; return; }
+      this.panel.ver(an);
+    } catch (e) {
+      console.error(e); this.modo("nuevo");
+      $("#v").innerHTML = `<h1>Esta pantalla no se pudo mostrar.</h1><p class="hechos">${esc(e.message)}</p><a class="volver" href="../">Volver a la app de siempre</a>`;
+    }
+  }
+};
+
+/* Sesiones planificadas: se guardan en el móvil para descargar solo las nuevas. */
+async function leerPlanes() {
+  const lista = (await gh(`${repo()}/contents/planificados?t=${Date.now()}`)).filter(f => f.name.endsWith(".json")).sort((a, b) => a.name < b.name ? 1 : -1).slice(0, 60);
+  const cache = LS.get("p27-planes", {}), nuevo = {};
+  await Promise.all(lista.map(async f => {
+    if (cache[f.sha]) { nuevo[f.sha] = cache[f.sha]; return; }
+    try { const { fecha, titulo, duracion_s, tss, perfil } = (await leerArchivo("planificados/" + f.name)).json; nuevo[f.sha] = { fecha, titulo, duracion_s, tss, perfil }; } catch {}
+  }));
+  LS.set("p27-planes", nuevo);
+  return Object.values(nuevo);
+}
+
+async function cargar() {
+  if (demo()) {
+    [plan, cfg, informes, panel] = await Promise.all(["plan", "config", "informes", "panel"].map(f => fetch(`../demo_${f}.json`).then(r => r.json())));
+    App.pintar(true); return;
+  }
+  const intenta = async (f, def) => { try { return await f(); } catch (e) { return def; } };
+  const [c, p, i, n, pl, fu] = await Promise.all([
+    leerArchivo("config.json").catch(e => { toast("No pude leer tus datos: " + e.message, 5000); return null; }),
+    intenta(() => leerArchivo("ultimo_plan.json"), null), intenta(() => leerArchivo("informes.json"), null), intenta(() => leerArchivo("panel.json"), null),
+    intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null),
+    intenta(estadoRun, null), intenta(ultimaRunInforme, null)]);
+  if (c) { cfg = c.json; cfgSha = c.sha; }
+  plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
+  if (fu) Fuerza.base = fu.json;
+  if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="../">Volver a la app de siempre</a></div>`; return; }
+  App.pintar(true); Fuerza.envia();
+}
+
+{
+  const I = {
+    hoy: ["Hoy", '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
+    salud: ["Salud", '<path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 14.5 12 20 12 20z"/>'],
+    fuerza: ["Fuerza", '<path d="M6 7v10M3 9.500v5M18 7v10M21 9.500v5M6 12h12"/>'],
+    calendario: ["Calendario", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+    entrenos: ["Entrenos", '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l3 8h-7M14 5h2l-1 3"/>'],
+    analizador: ["Analizador", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
+    pruebas: ["Pruebas", '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>'],
+    resumen: ["Resumen del año", '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'],
+    mas: ["Más", '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>']
+  };
+  $("#rail").innerHTML = '<div class="ini">A</div>' + Object.entries(I).map(([k, [n, d]]) => `<a href="#${k}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${n}</span></a>`).join("");
+  addEventListener("hashchange", () => { informeAbierto = null; scrollTo(0, 0); App.pintar(true); });
+  let ancho = innerWidth, t;
+  addEventListener("resize", () => {
+    if (innerWidth === ancho) return; ancho = innerWidth; clearTimeout(t);
+    t = setTimeout(() => $("#v").hidden ? pintarSeguro() : App.ruta() !== "mas" && App.panel?.redibuja(), 150);
+  });
+  cargar().catch(e => { console.error(e); toast("No se pudo cargar: " + e.message, 5000); });
+}
