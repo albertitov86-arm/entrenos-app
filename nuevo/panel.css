@@ -128,3 +128,5 @@ main{margin:0;padding:calc(20px + env(safe-area-inset-top)) 14px calc(96px + env
 .volver{display:inline-flex;align-items:center;min-height:44px;color:var(--acc);text-decoration:none;font-weight:600}
 .nuevo .anual{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin-top:14px}
 .nuevo .anual i{aspect-ratio:1;border-radius:3px;background:#2b2d31}
+.nuevo .tag.h{color:#0c0d0e}
+.nuevo .tag:not(.h):not(.n){background:#3a3c42}
