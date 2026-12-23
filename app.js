@@ -92,7 +92,7 @@ const App = {
       this.panel.ver(an);
     } catch (e) {
       console.error(e); this.modo("nuevo");
-      $("#v").innerHTML = `<h1>Esta pantalla no se pudo mostrar.</h1><p class="hechos">${esc(e.message)}</p><a class="volver" href="../">Volver a la app de siempre</a>`;
+      $("#v").innerHTML = `<h1>Esta pantalla no se pudo mostrar.</h1><p class="hechos">${esc(e.message)}</p><a class="volver" href="clasica/">Abrir la versión anterior</a>`;
     }
   }
 };
@@ -111,7 +111,7 @@ async function leerPlanes() {
 
 async function cargar() {
   if (demo()) {
-    [plan, cfg, informes, panel] = await Promise.all(["plan", "config", "informes", "panel"].map(f => fetch(`../demo_${f}.json`).then(r => r.json())));
+    [plan, cfg, informes, panel] = await Promise.all(["plan", "config", "informes", "panel"].map(f => fetch(`demo_${f}.json`).then(r => r.json())));
     App.pintar(true); return;
   }
   const intenta = async (f, def) => { try { return await f(); } catch (e) { return def; } };
@@ -123,7 +123,7 @@ async function cargar() {
   if (c) { cfg = c.json; cfgSha = c.sha; }
   plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
   if (fu) Fuerza.base = fu.json;
-  if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="../">Volver a la app de siempre</a></div>`; return; }
+  if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="clasica/">Abrir la versión anterior</a></div>`; return; }
   App.pintar(true); Fuerza.envia();
 }
 
@@ -146,5 +146,6 @@ async function cargar() {
     if (innerWidth === ancho) return; ancho = innerWidth; clearTimeout(t);
     t = setTimeout(() => $("#v").hidden ? pintarSeguro() : App.ruta() !== "mas" && App.panel?.redibuja(), 150);
   });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   cargar().catch(e => { console.error(e); toast("No se pudo cargar: " + e.message, 5000); });
 }

@@ -146,7 +146,7 @@ function mostrar(el, i, frac) {
    ===================================================================== */
 function vPanel() {
   const p = panel;
-  if (!p) return `<div class="card empty">El panel aparecerá tras la próxima ejecución automática (cada hora de 7 a 23 h).<br><br>
+  if (!p) return `<div class="card empty">El panel aparecerá tras la próxima ejecución automática (varias al día).<br><br>
     <button class="b pri" onclick="lanzarInforme()">Actualizar ahora</button></div>`;
   const d = p.disposicion, h = p.hoy, eh = d.entreno_hoy;
   const hora = runInforme ? new Date(runInforme.updated_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : null;
@@ -159,7 +159,7 @@ function vPanel() {
     <div class="row" style="gap:14px">${anillo(d.puntos, eh ? "esta mañana" : "hoy", eh ? "good" : d.estado, 92)}
       <div class="sp"><div class="mut sm">${eh ? "Disposición con la que empezaste el día" : "Disposición para entrenar"}</div><div class="big">${esc(d.texto)}</div>
       <div class="mut sm">Según sueño, HRV, pulso y forma · orientativo</div></div></div>
-    ${eh ? `<div class="hecho"><span style="font-size:22px">✅</span><div class="sp"><b>Hoy: ${esc(eh.nombre)}</b>${eh.n > 1 ? ` (+${eh.n - 1})` : ""}
+    ${eh ? `<div class="hecho"><span style="font-size:22px"></span><div class="sp"><b>Hoy: ${esc(eh.nombre)}</b>${eh.n > 1 ? ` (+${eh.n - 1})` : ""}
         <div class="mut sm">${hms(eh.min * 60)} · ${eh.tss} TSS${eh.nota != null ? ` · nota ${eh.nota}/100` : ""}</div></div>
         ${eh.nota != null ? `<button class="lnk" onclick="tab='informes';marcarNav();abrirInforme(Math.max(0, informes.findIndex(i => String(i.id) === String('${eh.id}'))))">Ver informe ›</button>` : ""}</div>
       ${d.manana ? `<div class="manana"><b style="color:var(--tx)">Mañana:</b> forma ≈ ${d.manana.tsb > 0 ? "+" : ""}${d.manana.tsb}. ${esc(d.manana.texto)}</div>` : ""}` : ""}
@@ -244,16 +244,16 @@ const nombreCorto = n => (n.split(/\s+/).find(w => w.length > 2 && !/^(gran|fond
 let informeAbierto = null;
 function vInformes() {
   if (informeAbierto != null && informes[informeAbierto]) return vInformeDetalle(informes[informeAbierto]);
-  let h = `<div class="btns"><button class="b" onclick="cargar()">↻ Recargar</button><button class="b pri" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "⏳ Analizando…" : "🔍 Analizar ya"}</button></div>
-    <p class="mut sm" style="margin:-2px 4px 12px">Se analizan solos cada hora (7-23 h) al subir un entreno de bici.</p>`;
+  let h = `<div class="btns"><button class="b" onclick="cargar()">↻ Recargar</button><button class="b pri" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "Analizando…" : "Analizar ya"}</button></div>
+    <p class="mut sm" style="margin:-2px 4px 12px">Se analizan solos varias veces al día, después de subir un entreno de bici.</p>`;
   if (!informes.length) return h + `<div class="card empty">Aún no hay informes.<br>Aparecerán tras tu próximo entreno.</div>`;
   informes.forEach((f, k) => {
     const est = estadoDe(f.nota);
     h += `<div class="card fila" onclick="abrirInforme(${k})">
-      ${f.nota != null ? anillo(f.nota, "", est, 58) : `<div class="anillo"><div class="ring libre" style="width:58px;height:58px"><b style="font-size:24px">🚵</b></div></div>`}
+      ${f.nota != null ? anillo(f.nota, "", est, 58) : `<div class="anillo"><div class="ring libre" style="width:58px;height:58px"><b style="font-size:12px;font-weight:600">Libre</b></div></div>`}
       <div class="sp"><div class="ses-date">${f.fecha ? fechaBonita(f.fecha) : ""}</div>
         <div class="ses-title" style="font-size:16px">${esc(f.nombre)}</div>
-        <div class="mut sm">${f.duracion_min}' · ${f.tss ? f.tss + " TSS · " : ""}${esc(f.veredicto.replace(/^\S+\s/, ""))}</div></div>
+        <div class="mut sm">${f.duracion_min}' · ${f.tss ? f.tss + " TSS · " : ""}${esc(f.veredicto)}</div></div>
       <span class="mut" style="font-size:22px">›</span></div>`;
   });
   return h;
@@ -400,7 +400,7 @@ async function preguntarClaude() {
     const t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
     try { copiado = document.execCommand("copy"); } catch {} t.remove();
   }
-  toast(copiado ? "📋 Copiado. Abriendo Claude…" : "No se pudo copiar: copia el texto de abajo", 3000);
+  toast(copiado ? "Copiado. Abriendo Claude…" : "No se pudo copiar: copia el texto de abajo", 3000);
   const url = "https://claude.ai/new" + (txt.length < 6000 ? "?q=" + encodeURIComponent(txt) : "");
   setTimeout(() => window.open(url, "_blank", "noopener"), 400);
 }
