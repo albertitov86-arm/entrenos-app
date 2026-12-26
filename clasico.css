@@ -155,3 +155,28 @@
 .viejo .card{border-radius:20px;padding:18px}
 .viejo h2{text-transform:none;letter-spacing:0;font-size:15px}
 .toast{z-index:30}
+/* Informes a fondo */
+.viejo .res{margin:0;line-height:1.55}
+.viejo .clave{border-left:3px solid;border-radius:6px 20px 20px 6px}
+.viejo .clave p{margin:6px 0 0;line-height:1.5}
+.viejo .clave .hacer{color:var(--mut,#A3A19C)}
+.viejo .clave .hacer b{color:var(--tx)}
+.viejo .pto{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px}
+.viejo .fest{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.viejo .fest:first-child{border-top:0;padding-top:2px}
+.viejo .fest b,.viejo .pat>b{font-weight:500}
+.viejo .fest .der{text-align:right;flex:none;max-width:46%}
+.viejo .con{display:flex;gap:10px;align-items:flex-start;padding:7px 0;line-height:1.5}
+.viejo .tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.viejo .tt th{font-weight:400;font-size:13px;color:#A3A19C;text-align:right;padding:4px 0}
+.viejo .tt td{text-align:right;padding:8px 0;border-top:1px solid var(--line)}
+.viejo .tt th:first-child,.viejo .tt td:first-child{text-align:left}
+.viejo .bp{display:grid;grid-template-columns:104px 1fr 62px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.viejo .bp i{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.viejo .bp i b{display:block;height:100%;border-radius:4px}
+.viejo .bp em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.viejo .pat{padding:12px 0;border-top:1px solid var(--line)}
+.viejo .pat:first-child{border-top:0;padding-top:2px}
+.viejo .sems{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.viejo .sems button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px}
+.viejo .sems button.on{background:#F2F0EC;color:#121314;border-color:#F2F0EC}

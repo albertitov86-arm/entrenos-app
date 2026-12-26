@@ -246,14 +246,17 @@ function vInformes() {
   if (informeAbierto != null && informes[informeAbierto]) return vInformeDetalle(informes[informeAbierto]);
   let h = `<div class="btns"><button class="b" onclick="cargar()">↻ Recargar</button><button class="b pri" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "Analizando…" : "Analizar ya"}</button></div>
     <p class="mut sm" style="margin:-2px 4px 12px">Se analizan solos varias veces al día, después de subir un entreno de bici.</p>`;
+  h += vSemana();
+  if (informes.length) h += `<h2>Cada salida</h2>`;
   if (!informes.length) return h + `<div class="card empty">Aún no hay informes.<br>Aparecerán tras tu próximo entreno.</div>`;
   informes.forEach((f, k) => {
     const est = estadoDe(f.nota);
     h += `<div class="card fila" onclick="abrirInforme(${k})">
-      ${f.nota != null ? anillo(f.nota, "", est, 58) : `<div class="anillo"><div class="ring libre" style="width:58px;height:58px"><b style="font-size:12px;font-weight:600">Libre</b></div></div>`}
+      ${f.nota != null ? anillo(f.nota, "", est, 58) : `<div class="anillo"><div class="ring libre" style="width:58px;height:58px"><b style="font-size:12px;font-weight:600">${f.planificado ? "Sin nota" : "Libre"}</b></div></div>`}
       <div class="sp"><div class="ses-date">${f.fecha ? fechaBonita(f.fecha) : ""}</div>
         <div class="ses-title" style="font-size:16px">${esc(f.nombre)}</div>
-        <div class="mut sm">${f.duracion_min}' · ${f.tss ? f.tss + " TSS · " : ""}${esc(f.veredicto)}</div></div>
+        <div class="mut sm">${f.duracion_min}' · ${f.tss ? f.tss + " TSS · " : ""}${esc(f.veredicto)}</div>
+        ${f.analisis?.claves?.[0] ? `<div class="sm" style="margin-top:3px">${esc(f.analisis.claves[0].titulo)}</div>` : ""}</div>
       <span class="mut" style="font-size:22px">›</span></div>`;
   });
   return h;
@@ -274,6 +277,9 @@ function vInformeDetalle(f) {
   <div class="chips c4">
     ${[["TSS", f.tss], ["NP", f.np && f.np + " W"], ["IF", f.if], ["FC media", f.fc_media]].map(([k, v]) => `<div class="chip"><b>${v ?? "–"}</b><span>${k}</span></div>`).join("")}
   </div>`;
+
+  const A = f.analisis;
+  if (A) o += `<div class="card"><p class="res">${esc(A.resumen)}</p></div>` + bClaves(A.claves) + bPrevio(A.previo);
 
   if (f.comparacion) { const c = f.comparacion, est = c.dif > 0 ? "good" : c.dif < -3 ? "warning" : "s1";
     o += `<div class="card comp"><div class="mut sm">Comparado con la misma sesión del ${fCorta(c.fecha)}</div>
@@ -312,15 +318,86 @@ function vInformeDetalle(f) {
 
   if (f.zonas && Object.keys(f.zonas).length) o += `<h2>Tiempo en zonas</h2><div class="card">${gZonas(f.zonas)}</div>`;
 
-  if (f.decoupling != null) { const d = f.decoupling, e = d <= 5 ? "good" : d <= 8 ? "warning" : "critical";
+  if (A) o += bTramos(A.tramos, !!f.intervalos?.length) + bAjuste(A.ajuste) + bCadencia(A.cadencia) + bEficiencia(A.eficiencia) + bPotencias(A.potencias) + bContexto(A);
+
+  if (f.decoupling != null && !(A && A.tramos?.deriva != null)) { const d = f.decoupling, e = d <= 5 ? "good" : d <= 8 ? "warning" : "critical";
     o += `<h2>Resistencia aeróbica</h2><div class="card"><div class="row"><div class="big">${d} %</div><div class="sp mut sm">deriva cardíaca (decoupling): cuánto sube el pulso respecto a la potencia de la 1ª a la 2ª mitad.</div>${chipEstado(e, d <= 5 ? "Buena" : d <= 8 ? "Mejorable" : "Alta")}</div>
       <div class="pista" style="margin-top:10px"><i class="obj" style="left:0;width:${5 / 12 * 100}%;background:rgba(12,163,12,.25)"></i><i class="real" style="width:${Math.min(100, d / 12 * 100)}%;background:${COL[e]}"></i></div>
       <div class="row mut sm"><span>0 %</span><span class="sp"></span><span>5 % · límite recomendado</span><span class="sp"></span><span>12 %</span></div></div>`; }
 
-  if (f.logros?.length) o += `<h2>Lo mejor</h2><div class="card"><ul class="lista ok">${f.logros.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
-  if (f.mejoras?.length) o += `<h2>A mejorar</h2><div class="card"><ul class="lista mej">${f.mejoras.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  if (f.logros?.length && !A) o += `<h2>Lo mejor</h2><div class="card"><ul class="lista ok">${f.logros.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  if (f.mejoras?.length && !A) o += `<h2>A mejorar</h2><div class="card"><ul class="lista mej">${f.mejoras.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
   if (f.proxima) o += `<div class="card proxima"><b>Para la próxima</b><div>${esc(f.proxima)}</div></div>`;
+  if (A && f.rpe == null) o += `<p class="ayuda">Si apuntas el esfuerzo percibido (RPE) en intervals.icu, el próximo análisis será más fino.</p>`;
   return o;
+}
+
+/* ---------- Análisis a fondo de una salida ---------- */
+const num = (v, d = 0) => v == null ? "–" : (+v).toLocaleString("es-ES", { maximumFractionDigits: d });
+const TIPO_C = { mejora: ["warning", "A mejorar"], ojo: ["serious", "Ojo"], logro: ["good", "Bien"], bien: ["good", "Bien"], info: ["s1", "Dato"] };
+const punto = e => `<i class="pto" style="background:${COL[e] || COL.s1}"></i>`;
+
+function bClaves(c) {
+  if (!c?.length) return "";
+  return `<h2>Lo más importante</h2>` + c.map(x => `<div class="card clave" style="border-left-color:${COL[TIPO_C[x.tipo][0]]}">
+    <div class="row"><b class="sp">${esc(x.titulo)}</b><span class="mut sm">${TIPO_C[x.tipo][1]}</span></div>
+    <p>${esc(x.texto)}</p>${x.hacer ? `<p class="hacer"><b>Qué hacer:</b> ${esc(x.hacer)}</p>` : ""}</div>`).join("");
+}
+function tablaEstado(filas) {
+  return filas.map(x => `<div class="fest">${punto(x.e)}<div class="sp"><b>${esc(x.k)}</b><div class="mut sm">${esc(x.t)}</div></div>
+    <div class="der"><b>${esc(x.v)}</b><div class="mut sm">${esc(x.ref)}</div></div></div>`).join("");
+}
+const bPrevio = p => p ? `<h2>Cómo llegabas</h2><div class="card"><p class="res">${esc(p.texto)}</p>${tablaEstado(p.filas)}</div>` : "";
+
+function bTramos(t, bloques) {
+  if (!t) return "";
+  const w = t.filas.some(x => x.w), c = t.filas.some(x => x.cad);
+  return `<h2>De principio a fin</h2><div class="card">
+    <table class="tt"><tr><th>Minutos</th>${w ? "<th>W</th>" : ""}<th>ppm</th>${c ? "<th>rpm</th>" : ""}${w ? "<th>W/latido</th>" : ""}</tr>
+    ${t.filas.map(x => `<tr><td>${x.desde}–${x.hasta}</td>${w ? `<td>${num(x.w)}</td>` : ""}<td>${num(x.hr)}</td>${c ? `<td>${num(x.cad)}</td>` : ""}${w ? `<td>${x.ef == null ? "–" : x.ef.toLocaleString("es-ES", { minimumFractionDigits: 2 })}</td>` : ""}</tr>`).join("")}</table>
+    ${t.deriva != null && !bloques ? `<div class="row" style="margin-top:12px"><div class="big">${num(t.deriva, 1)} %</div><div class="sp mut sm">de deriva cardíaca sin contar calentamiento ni vuelta a la calma</div>${chipEstado(t.deriva <= 5 ? "good" : t.deriva <= 8 ? "warning" : "critical", t.deriva <= 5 ? "Buena" : t.deriva <= 8 ? "Mejorable" : "Alta")}</div><p class="sm">${esc(t.texto)}</p>` : ""}
+    <p class="ayuda">${bloques ? "En una sesión por bloques las partes no son comparables entre sí: mira sobre todo cómo sube el pulso." : "Los vatios por latido dicen cuánto trabajo haces con cada pulsación. Si bajan mucho al final, falta fondo, frescura o hidratación."}</p></div>`;
+}
+const barraP = (n, p, col) => `<div class="bp"><span>${n}</span><i><b style="width:${p}%;background:${col}"></b></i><em>${p} %</em></div>`;
+const bAjuste = a => a ? `<h2>Precisión con los vatios</h2><div class="card"><div class="mut sm" style="margin-bottom:8px">Objetivo: ${a.lo}–${a.hi} W</div>
+  ${barraP("Por encima", a.alto, COL.serious)}${barraP("En objetivo", a.dentro, COL.good)}${barraP("Por debajo", a.bajo, COL.warning)}</div>` : "";
+const bCadencia = c => c ? `<h2>Cadencia</h2><div class="card"><div class="row"><div class="big">${c.media} rpm</div><div class="sp mut sm">de media pedaleando${c.objetivo ? `<br>la sesión pedía ${c.objetivo} o más` : ""}</div></div>
+  <div style="margin-top:10px">${c.reparto.map(x => barraP(x.n, x.p, COL.s3)).join("")}</div>
+  ${c.par ? `<p class="ayuda">Fuerza media por pedalada: ${c.par} Nm. Con los mismos vatios a 85 rpm serían ${c.par_85} Nm.</p>` : ""}</div>` : "";
+const bEficiencia = e => e ? `<h2>Eficiencia</h2><div class="card"><div class="row"><div class="big">${num(e.ahora, 2)}</div><div class="sp mut sm">vatios por latido<br>${num(e.antes, 2)} en ${e.n > 1 ? `tus ${e.n} salidas parecidas` : "tu salida parecida"}</div>${e.n > 1 && Math.abs(e.dif) >= 3 ? chipEstado(e.dif > 0 ? "good" : "warning", (e.dif > 0 ? "+" : "") + num(e.dif, 1) + " %") : ""}</div>
+<div style="margin-top:10px">${(m => e.serie.map((x, k) => `<div class="bp"><span>${k === e.serie.length - 1 ? "Esta" : fCorta(x.d)}</span><i><b style="width:${(x.v / m * 100).toFixed(0)}%;background:${k === e.serie.length - 1 ? COL.s1 : COL.s3}"></b></i><em>${num(x.v, 2)}</em></div>`).join(""))(Math.max(...e.serie.map(x => x.v)))}</div>
+  <p class="ayuda">Solo se compara con salidas del mismo tipo e intensidad parecida. Cuanto más alto, mejor.</p></div>` : "";
+const bPotencias = p => p?.length ? `<h2>Mejores potencias</h2><div class="card"><table class="tt"><tr><th>Tiempo</th><th>Hoy</th><th>W/kg</th><th>Mejor en 90 días</th></tr>
+  ${p.map(x => `<tr><td>${x.n}</td><td>${x.w} W</td><td>${num(x.wkg, 1)}</td><td>${x.ant == null ? "–" : x.w > x.ant ? `<b style="color:${COL.good}">Hoy</b>` : x.ant + " W"}</td></tr>`).join("")}</table>
+  <p class="ayuda">En una sesión suave es normal quedar lejos de tu mejor marca.</p></div>` : "";
+function bContexto(A) {
+  const c = A.contexto, p = A.prueba;
+  return `<h2>Dentro de tu preparación</h2><div class="card">
+    <div class="fest"><div class="sp"><b>Carga de la semana hasta ese día</b>${c.parte ? `<div class="mut sm">esta salida fue el ${c.parte} %</div>` : ""}</div><div class="der"><b>${num(c.semana_tss)} TSS</b></div></div>
+    <div class="fest"><div class="sp"><b>Salidas en los 28 días anteriores</b></div><div class="der"><b>${c.salidas_28}</b></div></div>
+    <div class="fest"><div class="sp"><b>Salida más larga en ese tiempo</b></div><div class="der"><b>${hms(c.larga_28 * 3600)}</b></div></div>
+    ${p ? `<div class="fest"><div class="sp"><b>${esc(p.nombre)}</b></div><div class="der"><b>${p.dias} días</b></div></div>` : ""}</div>`;
+}
+
+/* ---------- Informe de la semana y patrones ---------- */
+let semSel = 0;
+function vSemana() {
+  const F = panel?.a_fondo; if (!F?.semanas?.length) return "";
+  const s = F.semanas[Math.min(semSel, F.semanas.length - 1)];
+  return `<h2>Tu semana a fondo</h2>
+  <div class="sems">${F.semanas.map((x, i) => `<button class="${i === semSel ? "on" : ""}" aria-pressed="${i === semSel}" onclick="semSel=${i};pintar()">${i === 0 && x.en_curso ? "Esta" : fCorta(x.inicio)}</button>`).join("")}</div>
+  <div class="card"><div class="mut sm" style="margin-bottom:8px">Del ${fCorta(s.inicio)} al ${fCorta(s.fin)}${s.en_curso ? " · en curso" : ""}</div>
+    ${s.conclusiones.map(c => `<div class="con">${punto(TIPO_C[c.tipo][0])}<span>${esc(c.texto)}</span></div>`).join("")}</div>
+  <div class="card"><div class="sub" style="margin-top:0">Frente a tus 4 semanas anteriores</div>
+    ${s.filas.map(x => `<div class="fest">${punto(x.e)}<div class="sp"><b>${esc(x.k)}</b><div class="mut sm">${x.ref ? "antes " + esc(x.ref) : ""}</div></div><div class="der"><b>${esc(x.v)}</b><div class="mut sm">${x.dif == null ? "" : (x.dif > 0 ? "+" : "") + x.dif + " %"}</div></div></div>`).join("")}
+    ${s.deportes.length ? `<p class="ayuda">${s.deportes.map(d => `${esc(d.n)} ${hms(d.h * 3600)}`).join(" · ")}</p>` : ""}
+    ${s.en_curso ? `<p class="ayuda">Las semanas anteriores se cuentan hasta el mismo día, para que la comparación sea justa.</p>` : ""}</div>` + vPatrones(F.patrones);
+}
+function vPatrones(ps) {
+  if (!ps?.length) return "";
+  return `<h2>Lo que dicen tus últimos 90 días</h2><div class="card">${ps.map(p => { const mx = Math.max(p.a.v, p.b.v);
+    return `<div class="pat"><b>${esc(p.texto)}</b>${[p.a, p.b].map((q, i) => `<div class="bp"><span>${esc(q.n)}</span><i><b style="width:${(q.v / mx * 100).toFixed(0)}%;background:${i ? COL.s3 : COL.s1}"></b></i><em>${num(q.v, 1)} ${p.u}</em></div>`).join("")}<div class="mut sm">${p.a.c} días frente a ${p.b.c}</div></div>`; }).join("")}
+    <p class="ayuda">Son coincidencias en tus datos, no prueban que una cosa cause la otra. Solo salen las diferencias claras.</p></div>`;
 }
 
 
@@ -385,7 +462,8 @@ function construirConsulta() {
     informes.slice(0, 3).forEach(f => {
       L.push(`- ${f.fecha} ${f.nombre}: ${f.veredicto}${f.nota != null ? ` (nota ${f.nota})` : ""}, ${f.duracion_min} min, TSS ${f.tss ?? "?"}, NP ${f.np ?? "?"} W, IF ${f.if ?? "?"}, deriva ${f.decoupling ?? "?"} %${f.mantenimiento ? `, aguante 2ª mitad ${f.mantenimiento} %` : ""}.`);
       if (f.intervalos?.length) L.push(`  Bloques: ${f.intervalos.map(i => `${i.real || "—"} (obj ${i.obj})`).join(", ")}.`);
-      if (f.mejoras?.length) L.push(`  A mejorar: ${f.mejoras.join(" ")}`);
+      if (f.analisis) { L.push(`  Análisis: ${f.analisis.resumen}`); f.analisis.claves.forEach(c => L.push(`  - ${c.titulo}: ${c.texto}`)); }
+      else if (f.mejoras?.length) L.push(`  A mejorar: ${f.mejoras.join(" ")}`);
     });
   }
   L.push("", "## Mi pregunta", consulta.texto.trim() || "(escribe aquí tu pregunta)");
