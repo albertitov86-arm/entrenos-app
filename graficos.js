@@ -318,7 +318,7 @@ function vInformeDetalle(f) {
 
   if (f.zonas && Object.keys(f.zonas).length) o += `<h2>Tiempo en zonas</h2><div class="card">${gZonas(f.zonas)}</div>`;
 
-  if (A) o += bTramos(A.tramos, !!f.intervalos?.length) + bAjuste(A.ajuste) + bCadencia(A.cadencia) + bEficiencia(A.eficiencia) + bPotencias(A.potencias) + bContexto(A);
+  if (A) o += bTramos(A.tramos, !!f.intervalos?.length) + bAjuste(A.ajuste) + bCadencia(A.cadencia) + bEficiencia(A.eficiencia) + bPotencias(A.potencias) + bTiempo(f.id) + bContexto(A);
 
   if (f.decoupling != null && !(A && A.tramos?.deriva != null)) { const d = f.decoupling, e = d <= 5 ? "good" : d <= 8 ? "warning" : "critical";
     o += `<h2>Resistencia aeróbica</h2><div class="card"><div class="row"><div class="big">${d} %</div><div class="sp mut sm">deriva cardíaca (decoupling): cuánto sube el pulso respecto a la potencia de la 1ª a la 2ª mitad.</div>${chipEstado(e, d <= 5 ? "Buena" : d <= 8 ? "Mejorable" : "Alta")}</div>

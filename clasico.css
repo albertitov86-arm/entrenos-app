@@ -180,3 +180,24 @@
 .viejo .sems{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
 .viejo .sems button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px}
 .viejo .sems button.on{background:#F2F0EC;color:#121314;border-color:#F2F0EC}
+/* El tiempo */
+.viejo .tico,.nuevo .tico{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.viejo .cons{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line);line-height:1.5;font-size:15px}
+.viejo .cons b{font-weight:500}
+.viejo .cons span{color:var(--tx)}
+.viejo .dt{display:grid;grid-template-columns:58px 28px 1fr 34px;gap:10px;align-items:center;width:100%;min-height:58px;padding:8px 10px;margin:0;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left}
+.viejo button.dt.on{background:var(--card2)}
+.viejo .dt b{font-weight:500}
+.viejo .dt small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.viejo .dt em{font-style:normal;font-weight:600;font-size:17px;text-align:right}
+.viejo .horas td,.viejo .horas th{white-space:nowrap}
+.viejo .horas td:nth-child(2){text-align:center;padding:4px 0}
+.viejo .horas .noche{color:var(--mut)}
+.viejo .horas .in td{background:rgba(107,147,255,.12)}
+.viejo .viento{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 6px}
+.viejo .viento i{display:block;min-width:2px}
+.viejo .sal summary{display:flex;gap:12px;align-items:center;list-style:none;cursor:pointer;font-weight:400;color:inherit}
+.viejo .sal summary::-webkit-details-marker{display:none}
+.viejo .sal summary b{font-weight:500}
+.viejo .sal .der{text-align:right;flex:none}
+.viejo .ayuda a{color:inherit}

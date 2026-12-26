@@ -49,7 +49,7 @@ addEventListener("online", () => Fuerza.envia());
 
 const App = {
   panel: null, datos: null, planes: [],
-  CLASICAS: { plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
+  CLASICAS: { tiempo: "El tiempo", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
   ruta() { return location.hash.slice(1) || "hoy"; },
   modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
   marca(id) {
@@ -74,7 +74,7 @@ const App = {
   },
   menu() {
     this.modo("nuevo"); this.marca("mas");
-    const t = { plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
+    const t = { tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
     $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}"><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></a>`).join("")}</div>`;
   },
   clasica(k) {
@@ -111,6 +111,7 @@ async function leerPlanes() {
 
 async function cargar() {
   if (demo()) {
+    await cargarTiempo();
     [plan, cfg, informes, panel] = await Promise.all(["plan", "config", "informes", "panel"].map(f => fetch(`demo_${f}.json`).then(r => r.json())));
     App.pintar(true); return;
   }
@@ -119,7 +120,7 @@ async function cargar() {
     leerArchivo("config.json").catch(e => { toast("No pude leer tus datos: " + e.message, 5000); return null; }),
     intenta(() => leerArchivo("ultimo_plan.json"), null), intenta(() => leerArchivo("informes.json"), null), intenta(() => leerArchivo("panel.json"), null),
     intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null),
-    intenta(estadoRun, null), intenta(ultimaRunInforme, null)]);
+    intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo()]);
   if (c) { cfg = c.json; cfgSha = c.sha; }
   plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
   if (fu) Fuerza.base = fu.json;

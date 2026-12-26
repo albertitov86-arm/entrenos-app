@@ -83,6 +83,7 @@ async function lanzarInforme() {
         if (r.conclusion === "success") {
           try { informes = (await leerArchivo("informes.json")).json; } catch {}
           try { panel = (await leerArchivo("panel.json")).json; } catch {}
+          await cargarTiempo();
           toast("Datos actualizados");
         } else toast("La actualización falló. Mira el registro en GitHub.", 4500);
         break;
@@ -301,7 +302,7 @@ function pintar() { App.pintar(); }
 function pintarSeguro() {
   if (!cfg) { $("#vista").innerHTML = `<div class="card empty">Cargando…</div>`; return; }
   for (const k in GRAF) delete GRAF[k];
-  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes })[tab]();
+  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo })[tab]();
   pintarRun();
   activarGraficos();
   if (demo() && tab === "plan") $("#vista").insertAdjacentHTML("afterbegin",
