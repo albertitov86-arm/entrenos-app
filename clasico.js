@@ -302,7 +302,7 @@ function pintar() { App.pintar(); }
 function pintarSeguro() {
   if (!cfg) { $("#vista").innerHTML = `<div class="card empty">Cargando…</div>`; return; }
   for (const k in GRAF) delete GRAF[k];
-  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo })[tab]();
+  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo, nutricion: vNutricion })[tab]();
   pintarRun();
   activarGraficos();
   if (demo() && tab === "plan") $("#vista").insertAdjacentHTML("afterbegin",

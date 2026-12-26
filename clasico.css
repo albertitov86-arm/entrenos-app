@@ -201,3 +201,20 @@
 .viejo .sal summary b{font-weight:500}
 .viejo .sal .der{text-align:right;flex:none}
 .viejo .ayuda a{color:inherit}
+
+.viejo .ndia{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.viejo .ndia button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:22px;line-height:1}
+.viejo .ndia button:disabled{opacity:.3}
+.viejo .ntley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut)}
+.viejo .ntley i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.viejo .nfile{display:grid;place-items:center;margin:0;border-radius:12px;padding:13px 12px;font-weight:700;font-size:14.5px;color:var(--tx);background:var(--card2);position:relative;cursor:pointer}
+.viejo .nfile input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.viejo .nfile:focus-within{outline:2px solid var(--acc)}
+.viejo .nfoto{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.viejo .nfoto img{width:96px;height:96px;object-fit:cover;border-radius:12px}
+.viejo .nit{display:grid;grid-template-columns:minmax(0,1fr) 104px 36px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.viejo .nit:first-of-type{border-top:0}
+.viejo .nit label{display:flex;align-items:center;gap:6px;margin:0}
+.viejo .nit input{padding:9px 8px;text-align:right}
+.viejo .nit .del{height:40px}
+.viejo textarea{font-size:16px}
