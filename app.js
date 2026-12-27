@@ -61,11 +61,27 @@ const Comidas = Object.assign(Object.create(Fuerza), {
   }
 });
 Object.defineProperties(Comidas, { comidas: { get() { return this.aplica(this.base, this.ops).comidas; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
-addEventListener("online", () => { Fuerza.envia(); Comidas.envia(); });
+/* Segmentos de bici, en segmentos.json. Tus tiempos los calcula el motor en esfuerzos.json. */
+const Segmentos = Object.assign(Object.create(Fuerza), {
+  archivo: "segmentos.json", clave: "p27-ops-seg", mensaje: "Segmentos", hueco: "#sgest", vacio: { segmentos: [], conf: {} }, sangria: 0,
+  base: { segmentos: [], conf: {} }, ops: LS.get("p27-ops-seg", []), enviando: false, fallo: "",
+  aplica(b, ops) {
+    let l = [...(b.segmentos || [])]; const conf = { ...(b.conf || {}) };
+    for (const o of ops) {
+      if (o.op === "add" && !l.some(x => x.id === o.s.id)) l.push(o.s);
+      if (o.op === "del") l = l.filter(x => x.id !== o.id);
+      if (o.op === "set") l = l.map(x => x.id === o.id ? { ...x, [o.k]: o.v } : x);
+      if (o.op === "conf") conf[o.k] = o.v;
+    }
+    return { segmentos: l, conf };
+  }
+});
+Object.defineProperties(Segmentos, { segmentos: { get() { return this.aplica(this.base, this.ops).segmentos; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
+addEventListener("online", () => { Fuerza.envia(); Comidas.envia(); Segmentos.envia(); });
 
 const App = {
   panel: null, datos: null, planes: [],
-  CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
+  CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
   ruta() { return location.hash.slice(1) || "hoy"; },
   modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
   marca(id) {
@@ -90,7 +106,7 @@ const App = {
   },
   menu() {
     this.modo("nuevo"); this.marca("mas");
-    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
+    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", segmentos: "Tus tiempos, el KOM y los archivos para competir con el Edge.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
     $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}"><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></a>`).join("")}</div>`;
   },
   clasica(k) {
@@ -132,17 +148,18 @@ async function cargar() {
     App.pintar(true); return;
   }
   const intenta = async (f, def) => { try { return await f(); } catch (e) { return def; } };
-  const [c, p, i, n, pl, fu, nu] = await Promise.all([
+  const [c, p, i, n, pl, fu, nu, sg] = await Promise.all([
     leerArchivo("config.json").catch(e => { toast("No pude leer tus datos: " + e.message, 5000); return null; }),
     intenta(() => leerArchivo("ultimo_plan.json"), null), intenta(() => leerArchivo("informes.json"), null), intenta(() => leerArchivo("panel.json"), null),
-    intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null), intenta(() => Comidas.lee(), null),
-    intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo()]);
+    intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null), intenta(() => Comidas.lee(), null), intenta(() => Segmentos.lee(), null),
+    intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo(), cargarEsfuerzos()]);
   if (c) { cfg = c.json; cfgSha = c.sha; }
   plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
   if (fu) Fuerza.base = fu.json;
   if (nu) Comidas.base = nu.json;
+  if (sg) Segmentos.base = sg.json;
   if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="clasica/">Abrir la versión anterior</a></div>`; return; }
-  App.pintar(true); Fuerza.envia(); Comidas.envia();
+  App.pintar(true); Fuerza.envia(); Comidas.envia(); Segmentos.envia();
 }
 
 {
