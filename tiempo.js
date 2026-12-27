@@ -3,15 +3,15 @@
    EL TIEMPO: cuándo salir, hacia dónde y cómo te afectó en cada salida
    ===================================================================== */
 let tiempo = null;
-const TP = { sitio: 0, dep: "bici", h: 2, dia: null, ver: 6, ...LS.get("p27-tiempo", {}), dia: null, ver: 6 };
-const tpon = (k, v) => { TP[k] = v; if (k !== "dia" && k !== "ver") { TP.dia = null; LS.set("p27-tiempo", { sitio: TP.sitio, dep: TP.dep, h: TP.h }); } pintar(); };
+const TP = { sitio: 0, dep: "bici", h: 2, hora: "", frio: 0, dia: null, ver: 6, ...LS.get("p27-tiempo", {}), dia: null, ver: 6 };
+const tpon = (k, v) => { TP[k] = v; if (k !== "dia" && k !== "ver") { if (!TP.hora || k === "sitio") TP.dia = null; LS.set("p27-tiempo", { sitio: TP.sitio, dep: TP.dep, h: TP.h, hora: TP.hora, frio: TP.frio }); } if (k === "sitio") traeSitio(); pintar(); };
 const PUNTOS_C = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"];
 const cardinal = g => PUNTOS_C[Math.round(g / 45) % 8];
 const del = g => "del " + cardinal(g);
 const DIA_C = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const isoDe = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const sumaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDe(d); };
-const hh = h => `${h % 24}:00`;
+const hh = h => { const m = Math.round(h * 60) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 const cielo = c => c == null ? ["", "cloud"] : c === 0 ? ["Despejado", "sol"] : c <= 2 ? ["Algo de nubes", "nubesol"] : c === 3 ? ["Nublado", "nube"] : c <= 48 ? ["Niebla", "niebla"]
   : c <= 67 || (c >= 80 && c <= 82) ? [c >= 63 && c !== 80 ? "Lluvia" : "Lluvia débil", "lluvia"] : c <= 77 || c <= 86 ? ["Nieve", "nieve"] : ["Tormenta", "tormenta"];
 const NUBE = '<path d="M7 17a4 4 0 0 1-.5-8A5.500 5.500 0 0 1 17 8.500 4.300 4.300 0 0 1 17 17z"/>';
@@ -24,7 +24,72 @@ const ICO_T = {
 const ico = (c, t = 26, dia = true) => { let [n, k] = cielo(c); if (!dia && (k === "sol" || k === "nubesol")) k = "luna"; return `<svg class="tico" width="${t}" height="${t}" viewBox="0 0 24 24" role="img" aria-label="${n}">${ICO_T[k]}</svg>`; };
 const flecha = g => `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${(g + 180) % 360}deg);vertical-align:-2px"><path d="M12 3v18M6 9l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const sitioT = () => tiempo?.sitios?.[Math.min(TP.sitio, (tiempo?.sitios?.length || 1) - 1)];
+/* Municipios que añades tú: se guardan en el móvil y su pronóstico se pide a Open-Meteo al momento */
+const MIOS = { l: LS.get("p27-sitios", []), datos: LS.get("p27-sitios-datos", {}), abierto: false, q: "", res: null, aviso: "", fallo: "", pide: "" };
+const mio = () => typeof TP.sitio === "string" ? MIOS.l.find(x => x.id === TP.sitio) : null;
+const sitioT = () => { if (typeof TP.sitio === "string") { if (mio()) return MIOS.datos[TP.sitio] || null; TP.sitio = 0; } return tiempo?.sitios?.[Math.min(TP.sitio, (tiempo?.sitios?.length || 1) - 1)]; };
+const CAMPOS_T = { t: "temperature_2m", s: "apparent_temperature", ll: "precipitation", v: "wind_speed_10m", r: "wind_gusts_10m", d: "wind_direction_10m", c: "weather_code", p: "precipitation_probability", uv: "uv_index", l: "is_day" };
+async function pideOM(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+  try { const x = await fetch(url, { signal: ac.signal }); if (!x.ok) throw new Error(x.status); return await x.json(); } finally { clearTimeout(t); }
+}
+async function traeSitio() {
+  const x = mio(); if (!x || MIOS.pide === x.id) return;
+  const D = MIOS.datos[x.id]; if (D && Date.now() - new Date(D.hecho) < 36e5) return;
+  MIOS.pide = x.id; MIOS.fallo = "";
+  try {
+    const j = await pideOM(`https://api.open-meteo.com/v1/forecast?latitude=${x.lat}&longitude=${x.lon}&hourly=${Object.values(CAMPOS_T).join(",")}&daily=sunrise,sunset&timezone=auto&forecast_days=10`), H = j.hourly, horas = {};
+    for (const k in CAMPOS_T) horas[k] = H[CAMPOS_T[k]].map(v => v == null ? null : k === "ll" ? Math.round(v * 10) / 10 : Math.round(v));
+    MIOS.datos[x.id] = { n: x.n, desde: H.time[0].slice(0, 10), hecho: new Date().toISOString(), horas, sol: j.daily.sunrise.map((a, i) => [a.slice(11, 16), j.daily.sunset[i].slice(11, 16)]) };
+    LS.set("p27-sitios-datos", MIOS.datos);
+  } catch (e) { console.warn(e); if (TP.sitio === x.id) MIOS.fallo = navigator.onLine ? "No he podido traer el pronóstico. Prueba en un momento." : "Sin conexión: no puedo traer el pronóstico."; }
+  MIOS.pide = ""; pintar(); if (TP.sitio !== x.id) traeSitio();
+}
+const provT = x => [...new Set([(x.admin2 || "").replace(/^Provincia (de |del )?/, ""), x.admin1, x.country_code === "ES" ? "" : x.country])].filter(v => v && v !== x.name).join(", ");
+async function buscaSitio() {
+  const [q, ...z] = MIOS.q.split(",").map(v => v.trim()), zona = z.join(" ").trim(), pl = v => (v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (q.length < 2) { MIOS.aviso = "Escribe el nombre del municipio."; return pintar(); }
+  MIOS.aviso = "Buscando…"; MIOS.res = null; pintar();
+  try {
+    let l = (await pideOM(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=60&language=es`)).results || [];
+    const pueblos = l.filter(x => /^PPL/.test(x.feature_code || "")); if (pueblos.length) l = pueblos;
+    if (zona) l = l.filter(x => pl([x.admin1, x.admin2, x.admin3, x.country].join(" ")).includes(pl(zona)));
+    const orden = x => (x.country_code === "ES" ? 0 : 2) + (pl(x.name) === pl(q) ? 0 : 1), vis = new Set();
+    MIOS.res = l.sort((a, b) => orden(a) - orden(b) || (b.population || 0) - (a.population || 0)).filter(x => { const k = x.name + provT(x); return !vis.has(k) && vis.add(k); }).slice(0, 8);
+    MIOS.aviso = MIOS.res.length ? "" : "No lo encuentro. Revisa el nombre o prueba con el municipio más cercano.";
+  } catch (e) { console.warn(e); MIOS.aviso = navigator.onLine ? "El buscador no responde. Prueba en un momento." : "Necesitas conexión para buscar."; }
+  pintar();
+}
+function eligeSitio(i) {
+  const x = MIOS.res[i], id = `${x.latitude.toFixed(3)},${x.longitude.toFixed(3)}`;
+  if (!MIOS.l.some(y => y.id === id)) { MIOS.l.unshift({ id, n: x.name, lat: x.latitude, lon: x.longitude }); for (const y of MIOS.l.splice(6)) delete MIOS.datos[y.id]; LS.set("p27-sitios", MIOS.l); }
+  Object.assign(MIOS, { abierto: false, q: "", res: null, aviso: "" }); tpon("sitio", id);
+}
+function quitaSitio() { const id = TP.sitio; MIOS.l = MIOS.l.filter(x => x.id !== id); delete MIOS.datos[id]; LS.set("p27-sitios", MIOS.l); LS.set("p27-sitios-datos", MIOS.datos); tpon("sitio", 0); }
+const abreBusca = () => { MIOS.abierto = !MIOS.abierto; pintar(); if (MIOS.abierto) document.querySelector("#tq")?.focus(); };
+function vSitios() {
+  const b = (v, n) => `<button class="${TP.sitio === v ? "on" : ""}" aria-pressed="${TP.sitio === v}" onclick='tpon("sitio",${JSON.stringify(v)})'>${esc(n)}</button>`, x = mio();
+  return `<div class="sems tsit"><button class="tbus" aria-expanded="${MIOS.abierto}" onclick="abreBusca()"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>Buscar</button>${MIOS.l.map(y => b(y.id, y.n)).join("")}${(tiempo?.sitios || []).map((y, i) => b(i, y.n)).join("")}</div>
+    ${MIOS.abierto ? `<form class="card" onsubmit="event.preventDefault();buscaSitio()"><div class="tform"><input id="tq" type="search" enterkeyhint="search" autocomplete="off" aria-label="Municipio" placeholder="Cazorla, Jaén" value="${esc(MIOS.q)}" oninput="MIOS.q=this.value"><button class="b pri">Buscar</button></div>
+      ${MIOS.aviso ? `<p class="ayuda" role="status">${esc(MIOS.aviso)}</p>` : ""}${(MIOS.res || []).map((y, i) => `<button type="button" class="tres" onclick="eligeSitio(${i})"><b>${esc(y.name)}</b><span class="mut sm">${esc(provT(y))}${y.elevation != null ? ` · ${num(y.elevation)} m` : ""}</span></button>`).join("")}</form>` : ""}
+    ${x && !MIOS.abierto ? `<button class="lnk tqui" onclick="quitaSitio()">Quitar ${esc(x.n)} de la lista</button>` : ""}`;
+}
+
+/* ---------- La hora a la que piensas salir ---------- */
+const horaN = () => TP.hora ? enHoras(TP.hora) : null;
+/* Tramo que empieza a la hora elegida, aunque sea de noche. Entre dos horas se calcula el valor intermedio. */
+function elegida(S, dia, h, dur, dep) {
+  const i0 = Math.round((new Date(dia + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5) * 24, ah = new Date(), v = [];
+  if (i0 < 0 || (dia === isoDe(ah) && h <= ah.getHours() + ah.getMinutes() / 60 - .5)) return null;
+  for (let k = 0; k <= dur; k++) {
+    const x = i0 + h + k, a = Math.floor(x), f = x - a; if (S.horas.t[a] == null || (f && S.horas.t[a + 1] == null)) return null;
+    const A = horaT(S, a), B = f ? horaT(S, a + 1) : A, m = { ...(f < .5 ? A : B) }; for (const q of ["t", "s", "v", "r", "uv"]) m[q] = A[q] + (B[q] - A[q]) * f;
+    const s = S.sol[Math.floor(x / 24)], hd = x % 24; m.l = !s || (hd >= enHoras(s[0]) - .25 && hd <= enHoras(s[1]) + .25); v.push(m);
+  }
+  const w = resume(v, dep, { dia, h, nh: dur, fija: true }); w.noche = v.filter(m => !m.l).length;
+  if (w.noche) { const q = dep === "bici" ? 30 : 12; w.r["poca luz"] = q; w.nota = Math.max(0, w.nota - q); }
+  return w;
+}
 const enHoras = t => { const [a, b] = t.split(":").map(Number); return a + b / 60; };
 /* La luz sale de la hora exacta del sol: se cuenta desde el amanecer hasta 10 minutos después de ponerse */
 const horaT = (S, i) => { const o = {}, s = S.sol[Math.floor(i / 24)], h = i % 24; for (const k in S.horas) o[k] = S.horas[k][i];
@@ -43,6 +108,13 @@ function notaHora(m, dep) {
   if (m.c >= 95) r.tormenta = 70; else if (m.c === 45 || m.c === 48) r.niebla = pie ? 6 : 18; else if (m.c >= 71 && m.c <= 77) r.nieve = 45;
   return { n: Math.max(0, Math.min(100, 100 - Object.values(r).reduce((a, b) => a + b, 0))), r };
 }
+function resume(v, dep, base) {
+  const N_ = v.length, n = v.map(m => notaHora(m, dep)), r = {};
+  n.forEach(x => { for (const k in x.r) r[k] = (r[k] || 0) + x.r[k] / N_; });
+  const med = k => v.reduce((a, m) => a + (m[k] ?? 0), 0) / N_, max = k => Math.max(...v.map(m => m[k] ?? 0)), sen = v.reduce((a, m) => a + Math.sin(m.d * Math.PI / 180) * m.v, 0), co = v.reduce((a, m) => a + Math.cos(m.d * Math.PI / 180) * m.v, 0), S_ = v.map(m => m.s ?? m.t);
+  return { ...base, nota: Math.round(.6 * n.reduce((a, x) => a + x.n, 0) / N_ + .4 * Math.min(...n.map(x => x.n))), r, t: med("t"), s: med("s"), v: med("v"), racha: max("r"), p: max("p"), ll: v.reduce((a, m) => a + (m.ll || 0), 0), uv: max("uv"),
+    d: (Math.atan2(sen, co) * 180 / Math.PI + 360) % 360, c: max("c"), tmin: Math.min(...v.map(m => m.t)), s0: S_[0], s1: S_[S_.length - 1], smin: Math.min(...S_), smax: Math.max(...S_) };
+}
 /* Mejores tramos de `dur` horas con luz, a partir de ahora */
 function ventanas(S, dia, dur, dep) {
   const d0 = Math.round((new Date(dia + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5) * 24, ah = new Date(), out = [];
@@ -52,12 +124,7 @@ function ventanas(S, dia, dur, dep) {
     if (dia === isoDe(ah) && h <= ah.getHours()) continue;
     const v = []; for (let k = 0; k < nh; k++) v.push(horaT(S, d0 + h + k));
     if (v.some(m => !m.l || m.t == null)) continue;
-    const n = v.map(m => notaHora(m, dep)), r = {};
-    n.forEach(x => { for (const k in x.r) r[k] = (r[k] || 0) + x.r[k] / nh; });
-    const med = k => v.reduce((a, m) => a + (m[k] ?? 0), 0) / nh, sen = v.reduce((a, m) => a + Math.sin(m.d * Math.PI / 180) * m.v, 0), co = v.reduce((a, m) => a + Math.cos(m.d * Math.PI / 180) * m.v, 0);
-    out.push({ dia, h, nh, nota: Math.round(.6 * n.reduce((a, x) => a + x.n, 0) / nh + .4 * Math.min(...n.map(x => x.n))), r, t: med("t"), s: med("s"), v: med("v"),
-      racha: Math.max(...v.map(m => m.r ?? 0)), p: Math.max(...v.map(m => m.p ?? 0)), ll: v.reduce((a, m) => a + (m.ll || 0), 0), uv: Math.max(...v.map(m => m.uv ?? 0)),
-      d: (Math.atan2(sen, co) * 180 / Math.PI + 360) % 360, c: Math.max(...v.map(m => m.c ?? 0)), tmin: Math.min(...v.map(m => m.t)) });
+    out.push(resume(v, dep, { dia, h, nh }));
   }
   return out.sort((a, b) => b.nota - a.nota || Math.abs(a.h - 11) - Math.abs(b.h - 11));
 }
@@ -65,25 +132,43 @@ const estT = n => n >= 80 ? ["good", "Muy bueno"] : n >= 62 ? ["s3", "Bueno"] : 
 const diasT = S => Array.from({ length: S.horas.t.length / 24 }, (_, i) => sumaDias(S.desde, i)).filter(d => d >= isoDe(new Date()));
 const nomDia = iso => { const h = isoDe(new Date()); return iso === h ? "hoy" : iso === sumaDias(h, 1) ? "mañana" : fechaBonita(iso).toLowerCase(); };
 
+/* Ropa por partes, según lo que notarás de principio a fin. Al correr se genera más calor y hay menos viento propio. */
 function ropa(w, dep) {
-  const s = w.s - (dep === "bici" ? 0 : -5), r = [];
-  r.push(s < 4 ? "térmica, chaqueta de invierno, culote largo, guantes gruesos y algo para cuello y orejas" : s < 10 ? "térmica fina, maillot largo o cortavientos, culote largo y guantes"
-    : s < 15 ? "manga larga fina o manguitos y chaleco" : s < 21 ? "manga corta, con chaleco para las bajadas" : "ropa ligera");
-  if (dep !== "bici") r[0] = s < 4 ? "camiseta térmica, cortavientos, mallas largas y guantes" : s < 10 ? "manga larga, mallas y guantes finos" : s < 15 ? "manga larga fina y pantalón corto" : "manga corta y pantalón corto";
-  if (w.p >= 40 || w.ll >= .5) r.push("impermeable");
-  return (r.join(" e ") + ".").replace(/^./, c => c.toUpperCase());
+  const bici = dep === "bici", x = (w.smin + w.s) / 2 + TP.frio, de = (v, ...t) => { for (const [lim, txt] of t) if (v < lim) return txt; return ""; }, L = [];
+  if (bici) {
+    L.push(["Arriba", de(x, [3, "camiseta térmica gruesa y chaqueta de invierno"], [8, "camiseta térmica y chaqueta cortavientos"], [13, "camiseta interior fina y maillot de manga larga"], [18, "maillot corto con manguitos y chaleco"], [23, "maillot corto y chaleco fino para las bajadas"], [99, "maillot corto ligero"]),]);
+    L.push(["Piernas", de(x, [10, "culote largo"], [16, "culote corto con perneras"], [99, "culote corto"])]);
+    L.push(["Manos", de(x, [5, "guantes de invierno"], [12, "guantes largos"], [16, "guantes largos finos"], [99, "guantes cortos"])]);
+    L.push(["Cabeza y cuello", de(x, [6, "gorro fino bajo el casco y braga"], [12, "braga de cuello"])]);
+    L.push(["Pies", de(x, [7, "cubrezapatillas y calcetín grueso"], [12, "punteras o calcetín grueso"])]);
+  } else {
+    L.push(["Arriba", de(x, [0, "camiseta térmica y chaqueta cortavientos"], [6, "camiseta térmica y cortavientos fino"], [11, "manga larga"], [16, "manga corta, con manguitos si sales con frío"], [99, "manga corta o tirantes"])]);
+    L.push(["Piernas", de(x, [7, "mallas largas"], [12, "mallas piratas o pantalón corto"], [99, "pantalón corto"])]);
+    L.push(["Manos", de(x, [4, "guantes"], [9, "guantes finos"])]);
+    L.push(["Cabeza y cuello", de(x, [3, "gorro y braga"], [8, "cinta o braga"])]);
+  }
+  const lleva = [];
+  if (w.p >= 40 || w.ll >= .5) lleva.push("impermeable puesto o muy a mano"); else if (w.p >= 20) lleva.push("impermeable plegado en el bolsillo");
+  if (w.noche) lleva.push(bici ? "luces delante y detrás y algo reflectante" : "frontal y algo reflectante");
+  if (w.uv >= 5) lleva.push("crema y gafas de sol");
+  if (lleva.length) L.push(["Lleva", lleva.join(", ")]);
+  return L.filter(q => q[1]);
+}
+function vRopa(w, dep) {
+  const a = Math.round(w.s0), z = Math.round(w.s1), mx = Math.round(w.smax), fr = z - a >= 5 ? `Sales con ${a}° de sensación y acabas con ${z}°: usa capas que puedas quitarte y guardar.` : a - z >= 4 ? `Empiezas con ${a}° y acabas con ${z}°: guarda una capa para el final.` : mx - a >= 5 ? `Sales con ${a}° y llegarás a ${mx}°: usa capas que puedas quitarte.` : `Entre ${Math.round(w.smin)}° y ${mx}° de sensación todo el rato.`;
+  return `<h2>Qué ponerte</h2><div class="card"><p class="res">${fr}</p>${ropa(w, dep).map(([k, v]) => `<div class="cons"><b>${k}</b><span>${esc(v[0].toUpperCase() + v.slice(1))}.</span></div>`).join("")}
+    <div class="sub">¿Cómo llevas el frío?</div>${botones("frio", [[-3, "Friolero"], [0, "Normal"], [3, "Caluroso"]])}<p class="ayuda">${dep === "bici" ? "Al empezar deberías notar algo de fresco: a los 10 minutos ya habrás entrado en calor. En bajadas largas hará más frío." : "Al empezar deberías notar algo de fresco: a los 10 minutos ya habrás entrado en calor."}</p></div>`;
 }
 function consejos(w, dep, S) {
   const c = [], sol = S.sol[Math.round((new Date(w.dia + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5)];
   if (w.v >= 8 || w.racha >= 25) c.push(["Viento", `Sopla ${del(w.d)} a ${num(w.v)} km/h, con rachas de ${num(w.racha)}. Sal hacia el ${cardinal(w.d)} para tenerlo de cara a la ida y volver con él a favor.`
     + (w.racha >= 45 && dep === "bici" ? " Evita crestas y bajadas expuestas." : "")]);
   else c.push(["Viento", "Casi no habrá: puedes elegir la ruta que quieras."]);
-  c.push(["Qué ponerte", ropa(w, dep)]);
   if (w.tmin <= 2) c.push(["Hielo", "Puede haber placas en umbrías y puentes. Mejor asfalto soleado, o sal más tarde."]);
   if (w.p >= 30 || w.ll > 0) c.push(["Lluvia", `Hasta un ${num(w.p)} % de probabilidad${w.ll >= .1 ? ` y unos ${num(w.ll, 1)} l/m²` : ""}. Con el suelo mojado, frena antes${dep === "bici" ? " y baja un poco la presión de las ruedas" : ""}.`]);
   if (w.s >= 27) c.push(["Calor", `Sensación de ${num(w.s)}°. Lleva al menos ${dep === "bici" ? "750 ml" : "500 ml"} por hora con sales y baja la intensidad.`]);
   if (w.uv >= 5) c.push(["Sol", `Índice UV ${num(w.uv)}: crema y gafas.`]);
-  if (sol) { const fin = w.h + w.nh, p = enHoras(sol[1]); if (p - fin < 1) c.push(["Luz", `El sol se pone a las ${sol[1]}. Lleva luces por si te retrasas.`]); }
+  if (sol) { const fin = w.h + w.nh, p = enHoras(sol[1]); if (w.h < enHoras(sol[0]) - .25) c.push(["Luz", `Amanece a las ${sol[0]}: saldrás de noche.`]); if (w.h > p) c.push(["Luz", `El sol se pone a las ${sol[1]}: irás de noche.`]); else if (fin > p) c.push(["Luz", `El sol se pone a las ${sol[1]}: acabarás sin luz.`]); else if (p - fin < 1) c.push(["Luz", `El sol se pone a las ${sol[1]}. Lleva luces por si te retrasas.`]); }
   if (dep === "carrera" && (cfg?.lesiones || []).some(l => l.activa)) c.push(["Tu lesión", "Este consejo solo mira el tiempo. Con la lesión activa, corre solo si tu fisio o tu médico te lo ha permitido."]);
   return c;
 }
@@ -91,30 +176,35 @@ const pegas = r => { const x = Object.entries(r).filter(([, v]) => v >= 5).sort(
 const botones = (k, ops) => `<div class="sems">${ops.map(([v, n]) => `<button class="${TP[k] === v ? "on" : ""}" aria-pressed="${TP[k] === v}" onclick='tpon("${k}",${JSON.stringify(v)})'>${esc(n)}</button>`).join("")}</div>`;
 
 function vTiempo() {
-  const S = sitioT();
-  if (!S) return `<div class="card empty">Aún no hay pronóstico.<br>Activa tus pueblos en intervals.icu, en los ajustes del tiempo del calendario, y pulsa «Actualizar ahora» en Hoy.</div>` + vPasadas();
-  const ds = diasT(S), mejor = ds.map(d => ventanas(S, d, TP.h, TP.dep)[0]).filter(Boolean), top = mejor.filter(w => w.dia <= sumaDias(isoDe(new Date()), 6)).sort((a, b) => b.nota - a.nota)[0];
-  const sel = (TP.dia && mejor.find(w => w.dia === TP.dia)) || top, viejo = (Date.now() - new Date(tiempo.hecho)) / 36e5;
-  let h = botones("sitio", tiempo.sitios.map((s, i) => [i, s.n])) + botones("dep", [["bici", "Bici"], ["carrera", "Carrera"]]) + botones("h", [[1, "1 h"], [2, "2 h"], [3, "3 h"], [4, "4 h"], [5, "5 h"]]);
-  if (viejo > 12) h += `<div class="note" style="margin:0 0 12px">Pronóstico de hace ${Math.round(viejo)} horas. Pulsa «Actualizar ahora» en Hoy.</div>`;
-  if (!sel) return h + `<div class="card empty">No quedan ${TP.h} horas seguidas de luz en estos días.</div>` + vPasadas();
+  const S = sitioT(), pie = vPasadas();
+  if (mio()) traeSitio();
+  if (!S && mio()) return vSitios() + `<div class="card empty">${MIOS.fallo ? `${esc(MIOS.fallo)}<br><button class="lnk" onclick="traeSitio();pintar()">Reintentar</button>` : "Trayendo el pronóstico…"}</div>` + pie;
+  if (!S) return vSitios() + `<div class="card empty">Aún no hay pronóstico.<br>Busca tu municipio o pulsa «Actualizar ahora» en Hoy.</div>` + pie;
+  const hf = horaN(), ds = diasT(S), opt = ds.map(d => ventanas(S, d, TP.h, TP.dep)[0]).filter(Boolean), mejor = hf == null ? opt : ds.map(d => elegida(S, d, hf, TP.h, TP.dep)).filter(Boolean);
+  const top = hf == null ? mejor.filter(w => w.dia <= sumaDias(isoDe(new Date()), 6)).sort((a, b) => b.nota - a.nota)[0] : mejor[0];
+  const sel = (TP.dia && mejor.find(w => w.dia === TP.dia)) || top, viejo = (Date.now() - new Date(S.hecho || tiempo.hecho)) / 36e5;
+  let h = vSitios() + botones("dep", [["bici", "Bici"], ["carrera", "Carrera"]]) + botones("h", [[1, "1 h"], [2, "2 h"], [3, "3 h"], [4, "4 h"], [5, "5 h"]]);
+  h += `<div class="card thora"><div class="row"><b class="sp">¿A qué hora sales?</b>${TP.hora ? `<button class="lnk" onclick="tpon('hora','')">Buscar la mejor</button>` : ""}</div><div class="tform"><select aria-label="Día" onchange="tpon('dia',this.value)" ${hf == null ? "disabled" : ""}>${(hf == null ? [sel?.dia || ds[0]] : mejor.map(w => w.dia)).map(d => `<option value="${d}" ${sel?.dia === d ? "selected" : ""}>${hf == null ? "El mejor día" : esc(nomDia(d).replace(/^./, c => c.toUpperCase()))}</option>`).join("")}</select><input type="time" aria-label="Hora de salida" value="${TP.hora}" onchange="tpon('hora',this.value)"></div>${hf == null ? `<p class="ayuda">Pon una hora y te digo qué tiempo tendrás y qué ponerte. Si la dejas vacía, busco el mejor momento.</p>` : ""}</div>`;
+  if (viejo > 12) h += `<div class="note" style="margin:0 0 12px">Pronóstico de hace ${Math.round(viejo)} horas. ${S.hecho ? "Se actualizará cuando haya conexión." : "Pulsa «Actualizar ahora» en Hoy."}</div>`;
+  if (!sel) return h + `<div class="card empty">${hf == null ? `No quedan ${TP.h} horas seguidas de luz en estos días.` : "No tengo pronóstico para esa hora."}</div>` + pie;
+  const mj = hf == null ? null : opt.find(w => w.dia === sel.dia);
   const [e, t] = estT(sel.nota);
-  h += `<div class="card"><div class="ses-date">${TP.dia && sel !== top ? "Mejor hora de ese día" : "Tu mejor momento de la semana"}</div>
+  h += `<div class="card"><div class="ses-date">${hf != null ? "Tu salida" : TP.dia && sel !== top ? "Mejor hora de ese día" : "Tu mejor momento de la semana"}</div>
     <div class="row" style="margin-top:4px"><div class="sp"><div class="ses-title">${esc(nomDia(sel.dia).replace(/^./, c => c.toUpperCase()))}, de ${hh(sel.h)} a ${hh(sel.h + sel.nh)}</div><div class="mut sm">${esc(cielo(sel.c)[0])} · ${pegas(sel.r)}</div></div>${anillo(sel.nota, t, e, 74)}</div>
     <div class="chips c4" style="margin:12px 0 0">${[["Temp.", num(sel.t) + "°"], ["Sensación", num(sel.s) + "°"], ["Lluvia", num(sel.p) + " %"], ["Rachas", num(sel.racha)]].map(([k, v]) => `<div class="chip"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
-    <div style="margin-top:12px">${consejos(sel, TP.dep, S).map(([k, v]) => `<div class="cons"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}</div></div>`;
-  h += vPrevistas(S) + `<h2>Los próximos días</h2><div class="card">${ds.map(d => {
+    <div style="margin-top:12px">${consejos(sel, TP.dep, S).map(([k, v]) => `<div class="cons"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}${mj && mj.nota >= sel.nota + 8 ? `<div class="cons"><b>Mejor hora</b><span>A las ${hh(mj.h)} lo tendrías mejor: ${num(mj.s)}° de sensación y nota ${mj.nota}.</span></div>` : ""}</div></div>`;
+  h += vRopa(sel, TP.dep) + vPrevistas(S) + `<h2>Los próximos días</h2><div class="card">${ds.map(d => {
     const w = mejor.find(x => x.dia === d), i0 = Math.round((new Date(d + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5) * 24, T = S.horas.t.slice(i0, i0 + 24).filter(v => v != null), f = new Date(d + "T12:00:00");
-    if (!w) return `<div class="dt"><b>${DIA_C[f.getDay()]} ${f.getDate()}</b><span class="mut sm" style="grid-column:2/-1">Sin tramo de ${TP.h} h con luz</span></div>`;
+    if (!w) return `<div class="dt"><b>${DIA_C[f.getDay()]} ${f.getDate()}</b><span class="mut sm" style="grid-column:2/-1">${hf == null ? `Sin tramo de ${TP.h} h con luz` : "Esa hora ya ha pasado o no hay datos"}</span></div>`;
     return `<button class="dt ${sel.dia === d ? "on" : ""}" aria-pressed="${sel.dia === d}" onclick='tpon("dia","${d}")'><b>${DIA_C[f.getDay()]} ${f.getDate()}</b>${ico(w.c)}<span>${hh(w.h)}–${hh(w.h + w.nh)}<small>${Math.min(...T)}° a ${Math.max(...T)}° · ${flecha(w.d)} ${num(w.racha)} km/h${w.p >= 20 ? ` · ${num(w.p)} % lluvia` : ""}</small></span><em style="color:${COL[estT(w.nota)[0]]}">${w.nota}</em></button>`; }).join("")}
-    <p class="ayuda">Cada día muestra su mejor tramo de ${TP.h} h con luz. Toca uno para ver el detalle. A partir del quinto día, tómalo como orientación.</p></div>`;
-  return h + vHoras(S, sel) + vPasadas() + `<p class="ayuda">Datos del tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Los avisos oficiales están en <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" target="_blank" rel="noopener">AEMET</a>.</p>`;
+    <p class="ayuda">${hf == null ? `Cada día muestra su mejor tramo de ${TP.h} h con luz.` : `Cada día, saliendo a las ${hh(hf)}.`} Toca uno para ver el detalle. A partir del quinto día, tómalo como orientación.</p></div>`;
+  return h + vHoras(S, sel) + pie + `<p class="ayuda">Datos del tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Los avisos oficiales están en <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" target="_blank" rel="noopener">AEMET</a>.</p>`;
 }
 function vHoras(S, w) {
   const i0 = Math.round((new Date(w.dia + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5) * 24, hs = [];
   for (let h = 7; h <= 21; h++) if (S.horas.t[i0 + h] != null) hs.push([h, horaT(S, i0 + h)]);
   return `<h2>Hora a hora, ${esc(nomDia(w.dia))}</h2><div class="card"><table class="tt horas"><tr><th>Hora</th><th></th><th>Sens.</th><th>Lluvia</th><th>Viento</th><th>Nota</th></tr>
-    ${hs.map(([h, m]) => { const n = Math.round(notaHora(m, TP.dep).n); return `<tr class="${h >= w.h && h < w.h + w.nh ? "in" : ""} ${m.l ? "" : "noche"}"><td>${hh(h)}</td><td>${ico(m.c, 20, m.l)}</td><td>${num(m.s)}°</td><td>${num(m.p)} %</td><td>${flecha(m.d)} ${num(m.v)}–${num(m.r)}</td><td>${m.l ? `<b style="color:${COL[estT(n)[0]]}">${n}</b>` : "noche"}</td></tr>`; }).join("")}</table>
+    ${hs.map(([h, m]) => { const n = Math.round(notaHora(m, TP.dep).n); return `<tr class="${h >= Math.floor(w.h) && h < w.h + w.nh ? "in" : ""} ${m.l ? "" : "noche"}"><td>${hh(h)}</td><td>${ico(m.c, 20, m.l)}</td><td>${num(m.s)}°</td><td>${num(m.p)} %</td><td>${flecha(m.d)} ${num(m.v)}–${num(m.r)}</td><td>${m.l ? `<b style="color:${COL[estT(n)[0]]}">${n}</b>` : "noche"}</td></tr>`; }).join("")}</table>
     <p class="ayuda">Viento medio y rachas en km/h. La flecha indica hacia dónde sopla.</p></div>`;
 }
 /* Tus sesiones previstas, con el tiempo que hará */
@@ -170,7 +260,7 @@ function bTiempo(id) {
 /* Tarjeta para la pantalla Hoy */
 function tiempoHoy() {
   try {
-    const S = sitioT(); if (!S || (Date.now() - new Date(tiempo.hecho)) / 36e5 > 30) return "";
+    const S = sitioT() || tiempo?.sitios?.[0]; if (!S || (Date.now() - new Date(S.hecho || tiempo.hecho)) / 36e5 > 30) return "";
     const w = diasT(S).slice(0, 4).map(d => ventanas(S, d, 2, "bici")[0]).filter(Boolean).sort((a, b) => b.nota - a.nota)[0]; if (!w) return "";
     const d = nomDia(w.dia);
     return `<a class="card" href="#tiempo" style="text-decoration:none;color:inherit;display:block"><div class="cab"><h2>El tiempo</h2><span class="pill">${esc(S.n)}</span></div><div class="tit" style="margin-top:0">${d[0].toUpperCase() + d.slice(1)}, a las ${hh(w.h)}</div><div class="mut">Tu mejor rato para 2 h de bici estos días: ${num(w.s)}° de sensación, ${num(w.p)} % de lluvia y rachas de ${num(w.racha)} km/h.</div><div class="pie">Ver los próximos días</div></a>`;

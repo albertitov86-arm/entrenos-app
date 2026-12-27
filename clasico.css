@@ -218,3 +218,14 @@
 .viejo .nit input{padding:9px 8px;text-align:right}
 .viejo .nit .del{height:40px}
 .viejo textarea{font-size:16px}
+
+.viejo .tsit{margin-bottom:12px}
+.viejo .sems button.tbus{display:inline-flex;align-items:center;gap:7px;color:var(--acc);border-color:var(--acc);font-weight:600}
+.viejo .tform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.viejo form .tform{margin-top:0}
+.viejo .tform input,.viejo .tform select{font-size:16px;min-height:48px;min-width:0;color-scheme:dark}
+.viejo .tform input[type=time]{width:146px}
+.viejo .tform select:disabled{opacity:.55}
+.viejo .tres{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:10px 0;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left}
+.viejo .tform+.tres{margin-top:10px}
+.viejo button.tqui{margin:-6px 0 10px}
