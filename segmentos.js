@@ -71,7 +71,7 @@ const SG = (() => {
     return { plano, s: { id: crc32(u8(g)).toString(16).padStart(8, "0"), n: nom.slice(0, 60) || "Segmento", g, at: Date.now(), kom: 0, obj: 0, pr: 0, rival: "obj", mtb: false, link: "" } };
   }
   const idStrava = s => (String(s.link || "").match(/(\d{3,})(?!.*\d{3,})/) || [])[1];
-  return { geo, ritmo, real, fit, zip, gpx, idStrava, fmt: s => { s = Math.round(s); const h = s / 3600 | 0, m = s % 3600 / 60 | 0, p = x => String(x).padStart(2, "0"); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; },
+  return { junta, separa, geo, ritmo, real, fit, zip, gpx, idStrava, fmt: s => { s = Math.round(s); const h = s / 3600 | 0, m = s % 3600 / 60 | 0, p = x => String(x).padStart(2, "0"); return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; },
     /* 745 → 7:45 · 10320 → 1:03:20 · también vale 7:45 */
     secs: t => { const d = String(t).replace(/\D/g, "").slice(-6); return +d ? +d.slice(-2) + 60 * +d.slice(-4, -2) + 3600 * +d.slice(-6, -4) : 0; } };
 })();

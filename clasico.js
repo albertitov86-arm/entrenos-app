@@ -83,7 +83,7 @@ async function lanzarInforme() {
         if (r.conclusion === "success") {
           try { informes = (await leerArchivo("informes.json")).json; } catch {}
           try { panel = (await leerArchivo("panel.json")).json; } catch {}
-          await cargarTiempo(); await cargarEsfuerzos();
+          await cargarTiempo(); await cargarEsfuerzos(); await cargarRecorridos();
           toast("Datos actualizados");
         } else toast("La actualización falló. Mira el registro en GitHub.", 4500);
         break;
@@ -302,9 +302,9 @@ function pintar() { App.pintar(); }
 function pintarSeguro() {
   if (!cfg) { $("#vista").innerHTML = `<div class="card empty">Cargando…</div>`; return; }
   for (const k in GRAF) delete GRAF[k];
-  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo, nutricion: vNutricion, segmentos: vSegmentos })[tab]();
+  $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo, nutricion: vNutricion, segmentos: vSegmentos, recorridos: vRecorridos })[tab]();
   pintarRun();
-  activarGraficos();
+  activarGraficos(); montaRecorrido();
   if (demo() && tab === "plan") $("#vista").insertAdjacentHTML("afterbegin",
     `<div class="note" style="margin:0 0 12px">Modo demo con datos de ejemplo. Conecta tu repositorio en <b>Ajustes</b>.</div>`);
 }

@@ -278,6 +278,7 @@ function vInformeDetalle(f) {
     ${[["TSS", f.tss], ["NP", f.np && f.np + " W"], ["IF", f.if], ["FC media", f.fc_media]].map(([k, v]) => `<div class="chip"><b>${v ?? "–"}</b><span>${k}</span></div>`).join("")}
   </div>`;
 
+  o += bRecorrido(f.id);
   const A = f.analisis;
   if (A) o += `<div class="card"><p class="res">${esc(A.resumen)}</p></div>` + bClaves(A.claves) + bPrevio(A.previo);
 

@@ -84,7 +84,7 @@ addEventListener("online", () => { Fuerza.envia(); Comidas.envia(); Segmentos.en
 
 const App = {
   panel: null, datos: null, planes: [],
-  CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
+  CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", recorridos: "Recorridos", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
   ruta() { return location.hash.slice(1) || "hoy"; },
   modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
   marca(id) {
@@ -109,12 +109,12 @@ const App = {
   },
   menu() {
     this.modo("nuevo"); this.marca("mas");
-    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", segmentos: "Los KOM de tu zona, tus tiempos y los vatios que piden.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
-    $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}"><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></a>`).join("")}</div>`;
+    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", recorridos: "Tus salidas animadas en el mapa, con velocidad, vatios y pulso.", segmentos: "Los KOM de tu zona, tus tiempos y los vatios que piden.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
+    $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card conimg" href="#${k}">${icoMenu(k)}<div><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></div></a>`).join("")}</div>`;
   },
   clasica(k) {
     tab = k === "metas" ? "resumen" : k; this.modo("viejo"); this.marca("mas");
-    $("#titulo").textContent = this.CLASICAS[k]; pintarSeguro();
+    $("#titulo").innerHTML = `${icoMenu(k)}<span>${this.CLASICAS[k]}</span>`; pintarSeguro();
   },
   pintar(an = false) {
     try {
@@ -155,7 +155,7 @@ async function cargar() {
     leerArchivo("config.json").catch(e => { toast("No pude leer tus datos: " + e.message, 5000); return null; }),
     intenta(() => leerArchivo("ultimo_plan.json"), null), intenta(() => leerArchivo("informes.json"), null), intenta(() => leerArchivo("panel.json"), null),
     intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null), intenta(() => Comidas.lee(), null), intenta(() => Segmentos.lee(), null),
-    intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo(), cargarEsfuerzos()]);
+    intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo(), cargarEsfuerzos(), cargarRecorridos()]);
   if (c) { cfg = c.json; cfgSha = c.sha; }
   plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
   if (fu) Fuerza.base = fu.json;
