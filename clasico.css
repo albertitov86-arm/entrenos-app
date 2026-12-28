@@ -242,3 +242,9 @@
 .viejo input.sgn{font-size:21px;font-weight:600;background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:6px 0;margin:4px 0 12px}
 .viejo .sgay{margin:10px 0;padding-left:20px;line-height:1.55;font-size:15px;display:grid;gap:6px}
 .viejo .sems button:disabled{opacity:.35}
+
+.viejo .sal .der{text-align:right;white-space:nowrap}
+.viejo .cpen{flex:none;min-width:56px;padding:6px 6px;border-radius:9px;text-align:center;font-size:13px;font-weight:600;color:#fff}
+.viejo .cord{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.viejo .cord select{flex:1;font-size:16px;min-height:46px;color-scheme:dark}
+.viejo .sal .sgt{margin-bottom:12px}

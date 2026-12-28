@@ -63,20 +63,23 @@ const Comidas = Object.assign(Object.create(Fuerza), {
 Object.defineProperties(Comidas, { comidas: { get() { return this.aplica(this.base, this.ops).comidas; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
 /* Segmentos de bici, en segmentos.json. Tus tiempos los calcula el motor en esfuerzos.json. */
 const Segmentos = Object.assign(Object.create(Fuerza), {
-  archivo: "segmentos.json", clave: "p27-ops-seg", mensaje: "Segmentos", hueco: "#sgest", vacio: { segmentos: [], conf: {} }, sangria: 0,
+  archivo: "segmentos.json", clave: "p27-ops-seg", mensaje: "Segmentos", hueco: "#sgest", vacio: { segmentos: [], cat: [], conf: {} }, sangria: 0,
   base: { segmentos: [], conf: {} }, ops: LS.get("p27-ops-seg", []), enviando: false, fallo: "",
   aplica(b, ops) {
-    let l = [...(b.segmentos || [])]; const conf = { ...(b.conf || {}) };
+    let l = [...(b.segmentos || [])], cat = [...(b.cat || [])]; const conf = { ...(b.conf || {}) };
     for (const o of ops) {
       if (o.op === "add" && !l.some(x => x.id === o.s.id)) l.push(o.s);
       if (o.op === "del") l = l.filter(x => x.id !== o.id);
+      if (o.op === "cat") for (const n of o.l) { const i = cat.findIndex(x => x.id === n.id); if (i < 0) cat.push(n); else cat[i] = { ...cat[i], ...n, kom: n.kom || cat[i].kom, a: n.a || cat[i].a, r: n.r || cat[i].r }; }
+      if (o.op === "cset") cat = cat.map(x => x.id === o.id ? { ...x, [o.k]: o.v } : x);
+      if (o.op === "cdel") cat = cat.filter(x => x.id !== o.id);
       if (o.op === "set") l = l.map(x => x.id === o.id ? { ...x, [o.k]: o.v } : x);
       if (o.op === "conf") conf[o.k] = o.v;
     }
-    return { segmentos: l, conf };
+    return { segmentos: l, cat, conf };
   }
 });
-Object.defineProperties(Segmentos, { segmentos: { get() { return this.aplica(this.base, this.ops).segmentos; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
+Object.defineProperties(Segmentos, { cat: { get() { return this.aplica(this.base, this.ops).cat; } }, segmentos: { get() { return this.aplica(this.base, this.ops).segmentos; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
 addEventListener("online", () => { Fuerza.envia(); Comidas.envia(); Segmentos.envia(); });
 
 const App = {
@@ -106,7 +109,7 @@ const App = {
   },
   menu() {
     this.modo("nuevo"); this.marca("mas");
-    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", segmentos: "Tus tiempos, el KOM y los archivos para competir con el Edge.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
+    const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", segmentos: "Los KOM de tu zona, tus tiempos y los vatios que piden.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
     $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}"><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></a>`).join("")}</div>`;
   },
   clasica(k) {
