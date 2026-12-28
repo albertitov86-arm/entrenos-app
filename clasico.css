@@ -248,3 +248,8 @@
 .viejo .cord{display:flex;align-items:center;gap:10px;margin:0 0 12px}
 .viejo .cord select{flex:1;font-size:16px;min-height:46px;color-scheme:dark}
 .viejo .sal .sgt{margin-bottom:12px}
+
+.viejo .cfil{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.viejo .cfil label{margin:0}
+.viejo .cfil select{font-size:16px;min-height:46px;margin-top:4px;color-scheme:dark}
+.viejo #cq{font-size:16px;min-height:48px}

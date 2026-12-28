@@ -76,7 +76,7 @@ const SG = (() => {
     secs: t => { const d = String(t).replace(/\D/g, "").slice(-6); return +d ? +d.slice(-2) + 60 * +d.slice(-4, -2) + 3600 * +d.slice(-6, -4) : 0; } };
 })();
 
-const SGU = { g: "sub", co: "facil", ab: null, av: false, sel: null, orden: "new", ayuda: false };
+const SGU = { g: null, co: "a", q: "", km: 0, ver: 30, ab: null, av: false, sel: null, orden: "new", ayuda: false };
 const sgDe = id => Segmentos.segmentos.find(s => s.id === id);
 const sgInt = s => esfuerzos?.e?.[s.id] || [];
 /* Tu récord: el mejor de tus salidas o el que escribas tú, si es más rápido */
@@ -112,11 +112,13 @@ function sgLeeCsv(t) {
   const [cab, ...F] = sgCsv(t), i = re => (cab || []).findIndex(h => re.test(h.trim())), c = { id: i(/^id$/i), n: i(/^name/i), d: i(/^distance/i), p: i(/grade/i), kom: i(/^kom/i), pr: i(/^(pr|pb|your|my)\b/i), a: i(/^athletes/i), c: i(/^category/i), r: i(/^bearing/i) };
   if (c.id < 0 || c.n < 0 || c.d < 0 || c.kom < 0) throw new Error("no es de Doogal");
   const v = (f, k) => c[k] < 0 ? "" : (f[c[k]] || "").trim(), nu = (f, k) => { const x = parseFloat(v(f, k)); return Number.isFinite(x) ? x : 0; };
-  return F.filter(f => /^\d+$/.test(v(f, "id")) && nu(f, "d") > 0).map(f => ({ id: v(f, "id"), n: v(f, "n").slice(0, 80) || "Segmento", d: nu(f, "d"), p: nu(f, "p"), kom: nu(f, "kom"), a: nu(f, "a"), c: v(f, "c"), r: v(f, "r"), ...(nu(f, "pr") ? { pr: nu(f, "pr") } : {}) }));
+  return F.filter(f => /^\d+$/.test(v(f, "id")) && nu(f, "d") > 0).map(f => ({ id: v(f, "id"), n: v(f, "n").slice(0, 80) || "Segmento", d: Math.round(nu(f, "d")), p: Math.round(nu(f, "p") * 10) / 10, kom: nu(f, "kom"), a: nu(f, "a"), c: v(f, "c"), r: v(f, "r"), ...(nu(f, "pr") ? { pr: nu(f, "pr") } : {}) }));
 }
 /* Vatios a pendiente media constante, solo y sin viento; y el tiempo que saldría a unos vatios dados */
 const cW = (c, t) => { const v = c.d / t, q = c.p / 100, k = 1 / Math.hypot(1, q); return Math.max(0, v * (sgKg() * 9.81 * k * (q + .005) + .56 * .34 * v * v) / .975); };
 const cT = (c, w) => { let a = 1, b = 36000; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; cW(c, m) > w ? a = m : b = m; } return b; };
+/* Más vatios por kilo de los que da un profesional en ese tiempo: suele ser coche, moto o GPS mal cortado */
+const cRaro = c => { if (!c.kom) return false; const v = c.d / c.kom * 3.6; if (c.p < 2) return v > (c.p < -2 ? 90 : 62); const w = cW(c, c.kom) / sgKg(), P = [[10, 19], [30, 14], [60, 10], [180, 7.5], [300, 6.8], [1200, 5.9], [3600, 5.3], [36000, 4.6]]; let i = P.findIndex(q => c.kom <= q[0]); if (i < 1) i = 1; const [a, x] = P[i - 1], [b, y] = P[i], f = Math.max(0, Math.min(1, Math.log(c.kom / a) / Math.log(b / a))); return w > (x + (y - x) * f) * 1.08; };
 const cGpx = c => Segmentos.segmentos.find(s => SG.idStrava(s) === c.id);
 const cPr = c => { const g = cGpx(c), m = g && sgPr(g)?.t; return Math.min(c.pr || 1e9, m || 1e9) % 1e9; };
 const cGrupo = c => !c.kom ? "sin" : c.p >= 2 ? "sub" : "res";
@@ -133,8 +135,8 @@ function vCat(c) {
   const pide = t => { const w = cW(c, t); return `${vel(t)}${c.p >= 2 ? ` · unos ${num(Math.round(w / 5) * 5)} W${ftp ? ` · ${num(w / ftp * 100)} % de tu FTP` : ""}` : ""}`; }, fila = (n, t, x) => `<div class="fest"><div class="sp"><b>${n}</b><div class="mut sm">${x || pide(t)}</div></div><b>${SG.fmt(t)}</b></div>`;
   const campo = (k, n) => `<label>${n}<input inputmode="numeric" autocomplete="off" placeholder="0:00" value="${c[k] ? SG.fmt(c[k]) : ""}" onchange="cPon('${c.id}','${k}',SG.secs(this.value))"></label>`;
   const frase = pr && c.kom ? pr <= c.kom ? "Tu tiempo iguala o mejora este KOM." : `Estás a ${SG.fmt(pr - c.kom)} del KOM.${c.obj ? pr > c.obj ? ` Para tu objetivo te faltan ${SG.fmt(pr - c.obj)}.` : " Tu objetivo ya lo has cumplido." : ""}` : "";
-  return `<details class="card sal" ${SGU.ab === c.id ? "open" : ""} ontoggle="if(this.open)SGU.ab='${c.id}';else if(SGU.ab==='${c.id}')SGU.ab=null"><summary><span class="cpen" style="background:${sgCol(c.p)}">${num(c.p, 1)} %</span><div class="sp"><b>${esc(c.n)}</b><div class="mut sm">${num(c.d / 1000, 2)} km${/^\d|HC/.test(c.c) ? ` · ${c.c === "HC" ? "categoría especial" : `${c.c}ª categoría`}` : ""}</div></div><div class="der"><b>${c.kom ? SG.fmt(c.kom) : "–"}</b><div class="mut sm">${pr ? `tú ${SG.fmt(pr)}` : c.kom ? "KOM" : "sin KOM"}</div></div></summary>
-    <div style="margin-top:12px">${frase ? `<p class="res" style="margin-bottom:12px">${frase}</p>` : ""}<div class="sgt">${campo("pr", "Mi tiempo")}${campo("obj", "Mi objetivo")}</div>
+  return `<details class="card sal" ${SGU.ab === c.id ? "open" : ""} ontoggle="if(this.open)SGU.ab='${c.id}';else if(SGU.ab==='${c.id}')SGU.ab=null"><summary><span class="cpen" style="background:${sgCol(c.p)}">${num(c.p, 1)} %</span><div class="sp"><b>${esc(c.n)}</b><div class="mut sm">${num(c.d / 1000, 2)} km${/^\d|HC/.test(c.c) ? ` · ${c.c === "HC" ? "categoría especial" : `${c.c}ª categoría`}` : ""}</div></div><div class="der"><b>${c.kom ? SG.fmt(c.kom) : "–"}</b><div class="mut sm">${pr ? `tú ${SG.fmt(pr)}` : cRaro(c) ? "KOM dudoso" : c.kom ? "KOM" : "sin KOM"}</div></div></summary>
+    <div style="margin-top:12px"><button class="b" style="width:100%;margin-bottom:12px" aria-pressed="${!!c.fav}" onclick="cPon('${c.id}','fav',${!c.fav})">${c.fav ? "Quitar de mis segmentos" : "Guardar en mis segmentos"}</button>${cRaro(c) ? `<div class="note" style="margin:0 0 12px">Este KOM no es creíble: pide más vatios de los que da un profesional. Suele ser un coche, una moto o un fallo del GPS.</div>` : ""}${frase ? `<p class="res" style="margin-bottom:12px">${frase}</p>` : ""}<div class="sgt">${campo("pr", "Mi tiempo")}${campo("obj", "Mi objetivo")}</div>
     ${c.kom ? fila("KOM", c.kom) : ""}${c.obj ? fila("Mi objetivo", c.obj) : ""}${pr ? fila("Mi tiempo", pr) : ""}${sub && ftp ? fila("A ritmo de FTP", cT(c, ftp), `${vel(cT(c, ftp))} · ${num(ftp)} W: lo que tardarías, estimado`) : ""}
     <p class="ayuda">${[CARA[c.r] && `Va hacia el ${CARA[c.r]}`, c.a && `lo han hecho ${num(c.a)} ciclistas`].filter(Boolean).join(" y ")}${CARA[c.r] || c.a ? ". " : ""}${c.kom ? "" : "Doogal no trae su KOM: tócalo en su mapa y vuelve a descargar el CSV."}</p>
     <div class="row"><a class="lnk" href="https://www.strava.com/segments/${c.id}" target="_blank" rel="noopener">Ver en Strava</a><span class="sp"></span>${g ? `<button class="lnk" onclick="sgAbre('${g.id}')">Perfil y tus pasos</button>` : `<button class="lnk" onclick="cBorra(this,'${c.id}')">Quitar</button>`}</div></div></details>`;
@@ -145,14 +147,25 @@ function vSegmentos() {
   const ay = `<ol class="sgay"><li><a href="https://www.doogal.co.uk/SegmentExplorer" target="_blank" rel="noopener">Abre Doogal</a> y mueve el mapa a tu zona.</li><li>Toca los segmentos en gris que te interesen: así carga su KOM.</li><li>Descarga el CSV y súbelo aquí.</li></ol>`;
   const av = `<details class="card" ${SGU.av ? "open" : ""} ontoggle="SGU.av=this.open"><summary style="margin:0">Avanzado: perfil con GPX y Garmin Edge</summary><div style="margin-top:12px">${vSegGpx()}</div></details>`, fin = `<p class="ayuda" id="sgest">${Segmentos.estado()}</p>`;
   if (!l.length) return `<div class="card"><p class="res">Sube la lista de segmentos de tu zona y verás el KOM y qué necesitas para acercarte.</p>${ay}${cSube("Subir CSV")}</div>${av}${fin}`;
-  if (!G[SGU.g]?.length) SGU.g = ["sub", "res", "sin"].find(k => G[k].length);
-  const x = [...G[SGU.g]], ord = { facil: (a, b) => cW(a, a.kom || 1e6) - cW(b, b.kom || 1e6), d: (a, b) => b.d - a.d, p: (a, b) => b.p - a.p, n: (a, b) => a.n.localeCompare(b.n, "es"), a: (a, b) => b.a - a.a }, O = SGU.g === "sub" ? [["facil", "KOM más asequible"]] : [];
-  O.push(["d", "Distancia"], ["p", "Pendiente"], ...(SGU.g === "sin" ? [] : [["a", "Más populares"]]), ["n", "Nombre"]); const o = O.some(q => q[0] === SGU.co) ? SGU.co : O[0][0]; x.sort(ord[o]);
-  return sgNota() + `<div class="sems">${[["sub", "Subidas"], ["res", "Llano y bajadas"], ["sin", "Sin KOM"]].filter(([k]) => G[k].length).map(([k, n]) => `<button class="${SGU.g === k ? "on" : ""}" aria-pressed="${SGU.g === k}" onclick="SGU.g='${k}';pintar()">${n} (${G[k].length})</button>`).join("")}</div>
-    <label class="cord">Ordenar por<select onchange="SGU.co=this.value;pintar()">${O.map(([k, n]) => `<option value="${k}" ${o === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-    ${SGU.g === "res" ? `<p class="ayuda" style="margin:0 0 12px">En bajada, el KOM es solo un dato: no merece la pena arriesgar en carretera abierta.</p>` : SGU.g === "sin" ? `<p class="ayuda" style="margin:0 0 12px">Para tener su KOM, tócalos en el mapa de Doogal y vuelve a descargar el CSV.</p>` : ""}
-    ${x.map(vCat).join("")}${SGU.g === "sub" ? `<p class="ayuda" style="margin-bottom:14px">Los vatios son aproximados: suponen que vas solo, sin viento y con la pendiente media.</p>` : ""}
+  G.fav = l.filter(c => c.fav || c.pr || c.obj);
+  if (SGU.g == null || (SGU.g !== "fav" && !G[SGU.g].length)) SGU.g = ["fav", "sub", "res", "sin"].find(k => G[k].length);
+  const O = [["a", "Más populares"], ...(SGU.g === "sub" || SGU.g === "fav" ? [["facil", "KOM más asequible"]] : []), ["d", "Más largos"], ["p", "Más pendiente"], ["n", "Nombre"]].filter(q => SGU.g !== "sin" || q[0] !== "a");
+  if (!O.some(q => q[0] === SGU.co)) SGU.co = O[0][0];
+  return sgNota() + `<input id="cq" type="search" autocomplete="off" enterkeyhint="search" aria-label="Buscar segmento" placeholder="Buscar: Palomas, Siles, Tranco" value="${esc(SGU.q)}" oninput="SGU.q=this.value;SGU.ver=30;cPinta()">
+    <div class="sems" style="margin-top:12px">${[["fav", "Mis segmentos"], ["sub", "Subidas"], ["res", "Llano y bajadas"], ["sin", "Sin KOM"]].filter(([k]) => k === "fav" || G[k].length).map(([k, n]) => `<button class="${SGU.g === k ? "on" : ""}" aria-pressed="${SGU.g === k}" onclick="SGU.g='${k}';SGU.ver=30;pintar()">${n} (${num(G[k].length)})</button>`).join("")}</div>
+    <div class="cfil"><label>Ordenar<select onchange="SGU.co=this.value;SGU.ver=30;cPinta()">${O.map(([k, n]) => `<option value="${k}" ${SGU.co === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Distancia<select onchange="SGU.km=+this.value;SGU.ver=30;cPinta()">${[["Todas", 0], ["Menos de 1 km", 1], ["De 1 a 3 km", 2], ["De 3 a 8 km", 3], ["Más de 8 km", 4]].map(([n, k]) => `<option value="${k}" ${SGU.km === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+    <div id="clista">${cLista()}</div>
     <details class="card"><summary style="margin:0">Añadir segmentos o actualizar los KOM</summary>${ay}${cSube("Subir CSV")}<p class="ayuda">Se añaden los nuevos y se actualizan los que ya tienes. Tus tiempos y objetivos no se tocan.</p></details>${av}${fin}`;
+}
+const cPinta = () => { const e = document.querySelector("#clista"); if (e) e.innerHTML = cLista(); };
+function cLista() {
+  const q = llano(SGU.q).split(/\s+/).filter(Boolean), km = [null, [0, 1e3], [1e3, 3e3], [3e3, 8e3], [8e3, 1e9]][SGU.km], pop = (a, b) => (b.a || 0) - (a.a || 0), w = c => c.kom && !cRaro(c) ? cW(c, c.kom) : 1e9;
+  let x = Segmentos.cat.filter(c => (SGU.g === "fav" ? c.fav || c.pr || c.obj : cGrupo(c) === SGU.g) && (!km || (c.d >= km[0] && c.d < km[1])) && (!q.length || q.every(p => llano(c.n).includes(p))));
+  if (SGU.co === "facil") { const m = new Map(x.map(c => [c, w(c)])); x.sort((a, b) => m.get(a) - m.get(b)); } else x.sort({ a: pop, d: (a, b) => b.d - a.d, p: (a, b) => b.p - a.p, n: (a, b) => a.n.localeCompare(b.n, "es") }[SGU.co]);
+  const pie = { sub: "Los vatios son aproximados: suponen que vas solo, por asfalto, sin viento y con la pendiente media. En pista o senda cuesta más.", res: "En bajada, el KOM es solo un dato: no merece la pena arriesgar en carretera abierta.", sin: "Para tener su KOM, tócalos en el mapa de Doogal y vuelve a descargar el CSV." }[SGU.g];
+  if (!x.length) return `<div class="card empty">${SGU.g === "fav" && !q.length && !km ? "Aquí irán los que guardes. Busca una subida que hagas, ábrela y pulsa «Guardar en mis segmentos»." : "Ninguno coincide. Prueba con otra palabra o mira en las otras pestañas."}</div>`;
+  return `<p class="ayuda" style="margin:0 0 10px">${num(x.length)} ${x.length === 1 ? "segmento" : "segmentos"}</p>${x.slice(0, SGU.ver).map(vCat).join("")}${x.length > SGU.ver ? `<button class="b" style="width:100%;margin-bottom:12px" onclick="SGU.ver+=30;cPinta()">Ver más</button>` : ""}${pie ? `<p class="ayuda" style="margin:0 0 14px">${pie}</p>` : ""}`;
 }
 function vSegGpx() {
   const l = [...Segmentos.segmentos], g = SG.geo, gap = s => { const p = sgPr(s); return s.kom && p ? p.t / s.kom : 99; };

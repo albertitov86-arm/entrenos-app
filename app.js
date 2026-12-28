@@ -70,7 +70,7 @@ const Segmentos = Object.assign(Object.create(Fuerza), {
     for (const o of ops) {
       if (o.op === "add" && !l.some(x => x.id === o.s.id)) l.push(o.s);
       if (o.op === "del") l = l.filter(x => x.id !== o.id);
-      if (o.op === "cat") for (const n of o.l) { const i = cat.findIndex(x => x.id === n.id); if (i < 0) cat.push(n); else cat[i] = { ...cat[i], ...n, kom: n.kom || cat[i].kom, a: n.a || cat[i].a, r: n.r || cat[i].r }; }
+      if (o.op === "cat") { const M = new Map(cat.map((x, i) => [x.id, i])); for (const n of o.l) { const i = M.get(n.id); if (i == null) M.set(n.id, cat.push(n) - 1); else cat[i] = { ...cat[i], ...n, kom: n.kom || cat[i].kom, a: n.a || cat[i].a, r: n.r || cat[i].r }; } }
       if (o.op === "cset") cat = cat.map(x => x.id === o.id ? { ...x, [o.k]: o.v } : x);
       if (o.op === "cdel") cat = cat.filter(x => x.id !== o.id);
       if (o.op === "set") l = l.map(x => x.id === o.id ? { ...x, [o.k]: o.v } : x);
