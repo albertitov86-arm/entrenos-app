@@ -139,7 +139,8 @@ function vCat(c) {
     <div style="margin-top:12px"><button class="b" style="width:100%;margin-bottom:12px" aria-pressed="${!!c.fav}" onclick="cPon('${c.id}','fav',${!c.fav})">${c.fav ? "Quitar de mis segmentos" : "Guardar en mis segmentos"}</button>${cRaro(c) ? `<div class="note" style="margin:0 0 12px">Este KOM no es creíble: pide más vatios de los que da un profesional. Suele ser un coche, una moto o un fallo del GPS.</div>` : ""}${frase ? `<p class="res" style="margin-bottom:12px">${frase}</p>` : ""}<div class="sgt">${campo("pr", "Mi tiempo")}${campo("obj", "Mi objetivo")}</div>
     ${c.kom ? fila("KOM", c.kom) : ""}${c.obj ? fila("Mi objetivo", c.obj) : ""}${pr ? fila("Mi tiempo", pr) : ""}${sub && ftp ? fila("A ritmo de FTP", cT(c, ftp), `${vel(cT(c, ftp))} · ${num(ftp)} W: lo que tardarías, estimado`) : ""}
     <p class="ayuda">${[CARA[c.r] && `Va hacia el ${CARA[c.r]}`, c.a && `lo han hecho ${num(c.a)} ciclistas`].filter(Boolean).join(" y ")}${CARA[c.r] || c.a ? ". " : ""}${c.kom ? "" : "Doogal no trae su KOM: tócalo en su mapa y vuelve a descargar el CSV."}</p>
-    <div class="row"><a class="lnk" href="https://www.strava.com/segments/${c.id}" target="_blank" rel="noopener">Ver en Strava</a><span class="sp"></span>${g ? `<button class="lnk" onclick="sgAbre('${g.id}')">Perfil y tus pasos</button>` : `<button class="lnk" onclick="cBorra(this,'${c.id}')">Quitar</button>`}</div></div></details>`;
+    ${g ? `<button class="b" style="width:100%;margin:4px 0 8px" onclick="sgAbre('${g.id}')">Ver en el mapa</button>` : `<label class="b nfile" style="width:100%;margin:4px 0 8px">Ver en el mapa: subir su GPX<input type="file" aria-label="GPX de ${esc(c.n)}" onchange="sgCarga(this,'${c.id}')"></label><p class="ayuda" style="margin-top:0">Descárgalo en Doogal, en la ficha del segmento. Así también busco tus tiempos en tus salidas.</p>`}
+    <div class="row"><a class="lnk" href="https://www.strava.com/segments/${c.id}" target="_blank" rel="noopener">Ver en Strava</a><span class="sp"></span><button class="lnk" onclick="cBorra(this,'${c.id}')">Quitar</button></div></div></details>`;
 }
 function vSegmentos() {
   const s = SGU.sel && sgDe(SGU.sel); if (s) return vSegmento(s);
@@ -192,7 +193,7 @@ function vSegmento(s) {
   return `<button class="lnk" onclick="sgAbre(null)">Ver todos los segmentos</button>
     <input class="sgn" aria-label="Nombre del segmento" maxlength="60" value="${esc(s.n)}" onchange="sgPon('${s.id}','n',this.value.trim()||'Segmento')">
     <div class="chips c4">${[[num(g.len / 1000, 2), "km"], [num(g.up), "m subida"], [num(g.avg, 1) + " %", "Media"], [num(g.max, 1) + " %", "Máx. 100 m"]].map(([v, k]) => `<div class="chip"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
-    <div class="card">${sgPerfil(s)}<p class="ayuda" style="margin-bottom:0">Los números son la pendiente media de cada tramo, en %.</p></div>${sgNota()}
+    ${sgVisor(s)}<div class="card">${sgPerfil(s)}<p class="ayuda" style="margin-bottom:0">Los números son la pendiente media de cada tramo, en %.</p></div>${sgNota()}
     <div class="card"><div class="sgt">${campo("kom", "KOM")}${campo("obj", "Mi objetivo")}</div><p class="ayuda">Escribe solo los números: 745 es 7:45. El KOM lo ves en la ficha del segmento en Strava.</p>
       ${pide}${dif ? `<p class="res" style="margin:12px 0 0">${dif}</p>` : ""}${R.length ? `<p class="ayuda">Vatios calculados para ti, solo y sin viento. ${pr?.e?.w ? "Los de tu récord son los que mediste." : ""}</p>` : ""}</div>
     <h2>Tus pasos por aquí</h2><div class="card">${I.length ? `${I.length > 1 ? `<p class="res">${I.length} veces. La última, ${ult[0].t === I[0].t ? "tu mejor tiempo" : `a ${SG.fmt(ult[0].t - I[0].t)} de tu récord`}.</p>` : ""}${I.slice(0, 8).map((e, i) => `<div class="fest"><div class="sp"><b>${esc(e.n)}</b><div class="mut sm">${fechaBonita(e.f.slice(0, 10))}/${e.f.slice(0, 4)}${e.w ? ` · ${e.w} W` : ""}${e.fc ? ` · ${e.fc} ppm` : ""}</div></div><b ${i ? "" : 'style="color:var(--acc)"'}>${SG.fmt(e.t)}</b></div>`).join("")}<p class="ayuda">Sacados del GPS: pueden variar unos segundos respecto a Strava.</p>`
@@ -205,11 +206,28 @@ function vSegmento(s) {
     <details class="card"><summary style="margin:0">Enlace de Strava y borrar</summary><label for="sgl">Enlace o número del segmento</label><input id="sgl" inputmode="url" autocomplete="off" value="${esc(s.link)}" onchange="sgPon('${s.id}','link',this.value.trim().slice(0,200))">
       <div class="row" style="margin-top:12px">${id ? `<a class="lnk" href="https://www.strava.com/segments/${id}" target="_blank" rel="noopener">Ver en Strava</a>` : ""}<span class="sp"></span><button class="lnk" onclick="sgBorra(this,'${s.id}')">Borrar segmento</button></div></details><p class="ayuda" id="sgest">${Segmentos.estado()}</p>`;
 }
+/* Mapa animado: a tu ritmo real si ya hay un intento tuyo; si no, solo el recorrido */
+function sgVisor(s) {
+  const k = "seg-" + s.id, e = sgInt(s)[0], g = SG.geo(s), cl = e ? e.a + e.t : "", v = RC.datos.get(k);
+  if (!v || v.cl !== cl) {
+    const r = { g: s.g, d: g.d.map(Math.round), t: g.d.map(() => 0), sinT: !e, cl, nota: e ? `Así fue tu mejor intento, el ${fechaBonita(e.f.slice(0, 10))}/${e.f.slice(0, 4)}: ${SG.fmt(e.t)}.` : "Cuando encuentre un paso tuyo por aquí, lo verás a tu ritmo real." };
+    if (e) { const at = SG.real(s, e), z = g.len / 24; r.t = g.d.map(at); r.v = g.d.map(x => { const a = Math.max(0, x - z), b = Math.min(g.len, x + z); return Math.round((b - a) / Math.max(.1, at(b) - at(a)) * 36) / 10; }); }
+    RC.datos.set(k, rcPrepara(r));
+  }
+  return rcVisor(k);
+}
 /* ---------- Acciones ---------- */
-function sgAbre(id) { SGU.sel = id; pintar(); scrollTo(0, 0); }
+function sgAbre(id) { SGU.sel = id; RC.p = 0; RC.anda = false; pintar(); scrollTo(0, 0); }
 function sgPon(id, k, v) { if (sgDe(id)?.[k] === v) return; Segmentos.haz({ op: "set", id, k, v }); pintar(); }
 function sgBorra(b, id) { if (b.textContent !== "¿Seguro?") { b.textContent = "¿Seguro?"; return; } Segmentos.haz({ op: "del", id }); sgAbre(null); toast("Segmento borrado"); }
-async function sgCarga(inp) {
+async function sgCarga(inp, cid) {
+  if (cid) {
+    const f = inp.files[0], c = Segmentos.cat.find(x => x.id === cid); inp.value = ""; if (!f || !c) return; let r;
+    try { r = SG.gpx(await f.text(), f.name); } catch { return toast("No he podido leerlo. Tiene que ser un GPX.", 4500); }
+    const L = SG.geo(r.s).len; if (Math.abs(L - c.d) > c.d * .15 + 50) return toast(`Ese GPX mide ${num(L / 1000, 2)} km y este segmento ${num(c.d / 1000, 2)} km. Parece otro.`, 6000);
+    const y = sgDe(r.s.id); if (y) Segmentos.haz({ op: "set", id: y.id, k: "link", v: cid }); else Segmentos.haz({ op: "add", s: { ...r.s, n: c.n.trim().slice(0, 60), link: cid, kom: c.kom, obj: c.obj || 0, pr: c.pr || 0 } });
+    if (!c.fav) Segmentos.haz({ op: "cset", id: cid, k: "fav", v: true }); return sgAbre(r.s.id);
+  }
   const ff = [...inp.files]; inp.value = ""; let n = 0, dup = 0, plano = false, uno = null; const mal = [];
   for (const f of ff) try { const r = SG.gpx(await f.text(), f.name); plano ||= r.plano; uno = r.s.id; const c = Segmentos.cat.find(c => c.n.trim() === r.s.n && Math.abs(c.d - SG.geo(r.s).len) < c.d * .05); if (c) Object.assign(r.s, { link: c.id, kom: c.kom, obj: c.obj || 0 }); if (sgDe(r.s.id)) dup++; else { Segmentos.haz({ op: "add", s: r.s }); n++; } } catch { mal.push(f.name); }
   if (ff.length === 1 && uno) SGU.sel = uno; pintar();

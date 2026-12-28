@@ -86,7 +86,7 @@ function rcVisor(id) {
     <div class="rcp"><canvas role="img" aria-label="Perfil de altitud"></canvas><input type="range" min="0" max="1000" step="1" value="${Math.round(RC.p * 1000)}" aria-label="Punto del recorrido" oninput="RC.p=this.value/1000;rcAnda(false);rcPinta()"></div>
     <div class="rcb"><button class="b pri" id="rcplay" onclick="rcAnda(!RC.anda)">${RC.anda ? "Pausa" : "Reproducir"}</button><button class="b" onclick="RC.vel=RC.vel===4?1:RC.vel*2;this.textContent='×'+RC.vel" aria-label="Velocidad de la animación">×${RC.vel}</button></div>
     ${cs.length > 1 ? `<div class="sems" style="margin:12px 0 0">${cs.map(k => `<button class="${RC.capa === k ? "on" : ""}" aria-pressed="${RC.capa === k}" onclick="RC.capa='${k}';pintar()">${CAPAS[k][0]}</button>`).join("")}</div>` : ""}
-    ${r.sinT ? `<p class="ayuda" style="margin-bottom:0">Este GPX no trae tiempos, así que no hay velocidad. Es lo normal en rutas planificadas.</p>` : `<p class="ayuda" style="margin-bottom:0">Desliza por el perfil para ir a un punto. Las paradas se acortan.</p>`}</div>`;
+    ${r.nota ? `<p class="ayuda" style="margin-bottom:0">${esc(r.nota)}</p>` : r.sinT ? `<p class="ayuda" style="margin-bottom:0">Este GPX no trae tiempos, así que no hay velocidad. Es lo normal en rutas planificadas.</p>` : `<p class="ayuda" style="margin-bottom:0">Desliza por el perfil para ir a un punto. Las paradas se acortan.</p>`}</div>`;
 }
 function rcMapa() { RC.mapa = !RC.mapa; LS.set("p27-mapa", RC.mapa); pintar(); }
 function rcAnda(si) {
@@ -102,7 +102,7 @@ function montaRecorrido() {
   const el = document.querySelector("#rc"); if (!el) { rcG = null; return; }
   const r = RC.datos.get(el.dataset.id), M = el.querySelector(".rcm"), P = el.querySelector(".rcp"), W = M.clientWidth, H = M.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!W || !r) return;
   const la = r.p.map(a => a[0]), lo = r.p.map(a => a[1]), B = [Math.min(...lo), Math.min(...la), Math.max(...lo), Math.max(...la)], w0 = mX(B[2], 0) - mX(B[0], 0), h0 = mY(B[1], 0) - mY(B[3], 0);
-  const z = Math.min(17, Math.log2(Math.min((W - 44) / Math.max(w0, 1e-9), (H - 64) / Math.max(h0, 1e-9)))), cx = (mX(B[0], z) + mX(B[2], z)) / 2 - W / 2, cy = (mY(B[1], z) + mY(B[3], z)) / 2 - H / 2;
+  const z = Math.min(17, Math.log2(Math.min((W - 44) / Math.max(w0, 1e-9), (H - 96) / Math.max(h0, 1e-9)))), cx = (mX(B[0], z) + mX(B[2], z)) / 2 - W / 2, cy = (mY(B[1], z) + mY(B[3], z)) / 2 - H / 2 + 14;
   if (RC.mapa) { const zi = Math.max(0, Math.min(17, Math.round(z))), f = 2 ** (z - zi), s = 256 * f, n = 2 ** zi, T = []; for (let x = Math.floor(cx / s); x * s < cx + W; x++) for (let y = Math.max(0, Math.floor(cy / s)); y * s < cy + H && y < n; y++) T.push(`<img alt="" src="https://tile.openstreetmap.org/${zi}/${(x % n + n) % n}/${y}.png" style="left:${x * s - cx}px;top:${y * s - cy}px;width:${s + .6}px;height:${s + .6}px" onerror="this.remove()">`); el.querySelector(".rct").innerHTML = T.join(""); }
   const lien = (c, w, h) => { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineJoin = x.lineCap = "round"; return x; };
   rcG = { r, W, H, pw: P.clientWidth, ph: P.clientHeight, xy: r.p.map(a => [mX(a[1], z) - cx, mY(a[0], z) - cy]), c: lien(el.querySelector(".rcc"), W, H), q: lien(P.querySelector("canvas"), P.clientWidth, P.clientHeight), rg: P.querySelector("input"), b: Object.fromEntries([...el.querySelectorAll("[data-k]")].map(e => [e.dataset.k, e])) };
