@@ -82,6 +82,30 @@ const Segmentos = Object.assign(Object.create(Fuerza), {
 Object.defineProperties(Segmentos, { cat: { get() { return this.aplica(this.base, this.ops).cat; } }, segmentos: { get() { return this.aplica(this.base, this.ops).segmentos; } }, conf: { get() { return this.aplica(this.base, this.ops).conf; } } });
 addEventListener("online", () => { Fuerza.envia(); Comidas.envia(); Segmentos.envia(); });
 
+/* Animación de la barra: el círculo se desliza hasta la pestaña y la pantalla entra por ese lado */
+const Barra = {
+  ant: null,
+  quieto: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  va(suave = true) {
+    const r = $("#rail"), a = r?.querySelector("a.on"); if (!a) return;
+    let p = r.querySelector(".ptt"); const nuevo = !p;
+    if (nuevo) { p = document.createElement("i"); p.className = "ptt"; r.prepend(p); }
+    const d = `translate(${a.offsetLeft}px,${a.offsetTop}px)`; if (p.dataset.d === d) return;
+    if (nuevo || !suave) p.style.transition = "none";
+    p.dataset.d = d; p.style.width = a.offsetWidth + "px"; p.style.height = a.offsetHeight + "px"; p.style.transform = d;
+    if (nuevo || !suave) { p.offsetWidth; p.style.transition = ""; }
+    else if (!this.quieto()) a.querySelector("svg").animate?.([{ transform: "scale(.7)" }, { transform: "scale(1.18)", offset: .6 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
+  },
+  /* Más profundo (una herramienta de Más) también entra por la derecha */
+  sitio(k) { const i = [...document.querySelectorAll("#rail a")].findIndex(a => a.hash === "#" + k); return i < 0 ? 99 : i; },
+  entra() {
+    const n = this.sitio(App.ruta()), v = this.ant; this.ant = n; if (v == null || v === n || this.quieto()) return;
+    const s = n > v ? 1 : -1, e = $("#v").hidden ? $("#clasica") : $("#v");
+    e.animate?.([{ opacity: 0, transform: `translateX(${s * 36}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+  }
+};
+addEventListener("resize", () => Barra.va(false));
+
 const App = {
   panel: null, datos: null, planes: [],
   CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", recorridos: "Recorridos", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
@@ -92,6 +116,7 @@ const App = {
       const o = a.hash === "#" + id; a.classList.toggle("on", o);
       o ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     });
+    Barra.va();
   },
   cuando() {
     if (demo()) return "datos de ejemplo";
@@ -187,3 +212,5 @@ async function cargar() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   cargar().catch(e => { console.error(e); toast("No se pudo cargar: " + e.message, 5000); });
 }
+Barra.ant = Barra.sitio(App.ruta());
+addEventListener("hashchange", () => Barra.entra());

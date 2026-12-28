@@ -7,7 +7,7 @@ button,input,select{font:inherit;color:inherit}
 #rail{position:fixed;z-index:9;left:0;top:0;bottom:0;width:64px;background:var(--bg);border-right:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0}
 .ini{width:40px;height:40px;border-radius:13px;background:var(--card);border:1px solid var(--bd);display:grid;place-items:center;font-weight:600;margin-bottom:14px}
 #rail a{position:relative;width:46px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--mut);text-decoration:none}
-#rail a.on{background:var(--acc);color:#0d1530}
+#rail a.on{color:#0d1530}
 #rail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #rail a span{position:absolute;left:56px;background:var(--tx);color:#161616;border-radius:9px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
 @media(hover:hover){
@@ -139,3 +139,7 @@ main{margin:0;padding:calc(20px + env(safe-area-inset-top)) 14px calc(96px + env
 @media(min-width:741px){.nuevo .tag svg{margin-right:4px}}
 .nuevo .dley span{display:inline-flex;align-items:center;gap:7px}
 .nuevo .dley b{width:24px;height:20px;border-radius:6px;display:grid;place-items:center;color:#0c0d0e}
+
+#rail a{transition:color .2s}
+#rail .ptt{position:absolute;left:0;top:0;border-radius:22px;background:var(--acc);transition:transform .38s cubic-bezier(.3,1.35,.5,1),width .2s}
+main{overflow-x:clip}

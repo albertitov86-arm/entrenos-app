@@ -1,7 +1,7 @@
 // Service worker: la app abre sin conexión. Siempre pide la última versión
 // al servidor (sin caché HTTP) y solo usa la copia guardada si no hay red.
-const CACHE = "entrenos-v22";
-const SHELL = ["./", "index.html", "panel.css?v=22", "clasico.css?v=22", "graficos.js?v=22", "clasico.js?v=22", "tiempo.js?v=22", "nutricion.js?v=22", "segmentos.js?v=22", "recorrido.js?v=22", "panel.js?v=22", "app.js?v=22", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const CACHE = "entrenos-v23";
+const SHELL = ["./", "index.html", "panel.css?v=23", "clasico.css?v=23", "graficos.js?v=23", "clasico.js?v=23", "tiempo.js?v=23", "nutricion.js?v=23", "segmentos.js?v=23", "recorrido.js?v=23", "panel.js?v=23", "app.js?v=23", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: "reload" }))))));
