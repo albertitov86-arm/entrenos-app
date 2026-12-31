@@ -113,7 +113,14 @@ const App = {
   modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
   /* Fuerza, Análisis, Pruebas y Mi año viven dentro de Entrenos */
   GRUPO: ["entrenos", "analizador", "fuerza", "pruebas", "resumen"],
-  refresca() { return `<button class="refr ${actualizando ? "gira" : ""}" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""} aria-label="${actualizando ? "Actualizando, tarda un minuto" : "Actualizar ahora"}" title="${esc(this.cuando())}">${icono("giro", 20)}</button>`; },
+  refresca() { return `<div class="act"><button class="refr ${actualizando ? "gira" : ""}" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""} aria-label="${actualizando ? "Actualizando" : "Actualizar ahora"}">${actualizando ? RUEDA : icono("giro", 20)}</button><small>${this.hora()}</small></div>`; },
+  /* Cambia solo el botón y la hora: no repinta la pantalla ni corta lo que estés haciendo */
+  estado() { document.querySelectorAll(".act").forEach(e => { e.outerHTML = this.refresca(); }); },
+  hora() {
+    if (actualizando) return "Actualizando"; if (demo()) return "Ejemplo";
+    if (!runInforme) return ""; const h = new Date(runInforme.updated_at || runInforme.created_at), d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(h).setHours(0, 0, 0, 0)) / 864e5), t = h.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    return d <= 0 ? t : d === 1 ? "Ayer " + t : h.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + " " + t;
+  },
   marca(id) {
     if (this.GRUPO.includes(id)) id = "entrenos";
     document.querySelectorAll("#rail a").forEach(a => {
@@ -128,7 +135,7 @@ const App = {
     return h ? "actualizado " + h.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "datos del " + fCorta(panel.generado_dia);
   },
   boton() {
-    return `<div class="barra" style="margin:-8px 0 18px"><button class="btn s" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "Actualizando, 1 minuto" : "Actualizar ahora"}</button>${demo() ? `<a class="volver" href="#ajustes">Conectar tus datos</a>` : ""}</div>`;
+    return `<div class="barra" style="margin:-8px 0 18px"><button class="btn s" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>${actualizando ? "Actualizando" : "Actualizar ahora"}</button>${demo() ? `<a class="volver" href="#ajustes">Conectar tus datos</a>` : ""}</div>`;
   },
   monta() {
     if (!panel) { this.panel = null; return; }
@@ -150,7 +157,7 @@ const App = {
       const k = this.ruta();
       if (this.CLASICAS[k]) return this.clasica(k);
       if (k === "mas") return this.menu();
-      if (!cfg && !panel) { this.modo("nuevo"); $("#v").innerHTML = `<p class="hechos">Cargando tus datos</p>`; return; }
+      if (!cfg && !panel) { this.modo("nuevo"); if (!$("#v .rodando")) $("#v").innerHTML = RODANDO; return; }
       this.monta();
       if (!this.panel) { this.modo("nuevo"); $("#v").innerHTML = `<h1>Aún no hay datos.</h1><p class="hechos">Pulsa el botón para pedirlos.</p>${this.boton()}`; return; }
       this.panel.ver(an);
@@ -192,6 +199,7 @@ async function cargar() {
   if (sg) Segmentos.base = sg.json;
   if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="clasica/">Abrir la versión anterior</a></div>`; return; }
   App.pintar(true); Fuerza.envia(); Comidas.envia(); Segmentos.envia();
+  lanzarInforme(true);
 }
 
 {
@@ -212,5 +220,7 @@ async function cargar() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   cargar().catch(e => { console.error(e); toast("No se pudo cargar: " + e.message, 5000); });
 }
+/* Al volver a la app, trae lo último sin pulsar nada */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && panel && !demo()) lanzarInforme(true); });
 Barra.ant = Barra.sitio(App.ruta());
 addEventListener("hashchange", () => Barra.entra());

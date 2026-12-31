@@ -153,7 +153,7 @@ function vPanel() {
   const diaRun = runInforme ? new Date(runInforme.updated_at).toISOString().slice(0, 10) : null;
   const cuando = demo() ? `Datos de ejemplo · ${fCorta(p.generado_dia)}`
     : hora ? `Actualizado ${diaRun === new Date().toISOString().slice(0, 10) ? "hoy" : fCorta(diaRun)} a las ${hora}` : `Datos del ${fCorta(p.generado_dia)}`;
-  let o = `<div class="actbar"><span class="dot ${actualizando ? "run" : "ok"}"></span><span>${actualizando ? "Actualizando… (≈ 1 min)" : cuando}</span>
+  let o = `<div class="actbar"><span class="dot ${actualizando ? "run" : "ok"}"></span><span>${actualizando ? "Actualizando…" : cuando}</span>
     <button onclick="lanzarInforme()" ${actualizando ? "disabled" : ""}>↻ ${actualizando ? "Espera" : "Actualizar ahora"}</button></div>`;
   o += `<div class="card hero">
     <div class="row" style="gap:14px">${anillo(d.puntos, eh ? "esta mañana" : "hoy", eh ? "good" : d.estado, 92)}
@@ -186,7 +186,7 @@ function vPanel() {
       ${gLineas({ series: [{ nombre: "Forma", color: COL.s3, v: [...hist.map(s => s.tsb), ...pr.serie.map(s => s.tsb)] }], x: xs2, fx: fx2, alto: 120, marcas, grupo: "proy",
           bandas: [{ desde: 5, hasta: 25, label: "ideal para competir", color: "rgba(57,135,229,.10)" }, { desde: -99, hasta: -30, label: "riesgo", color: "rgba(208,59,59,.10)" }] })}
       ${pr.aviso ? `<p class="ayuda">${chipEstado("warning", "Ojo")} ${esc(pr.aviso)}</p>` : ""}
-      <p class="ayuda">Supone que haces las sesiones planificadas y tu carga habitual el resto de días. Se recalcula cada hora.</p></div>`;
+      <p class="ayuda">Supone que haces las sesiones planificadas y tu carga habitual el resto de días. Se recalcula al abrir la app.</p></div>`;
   }
 
   const ult = p.ftp_hist?.length ? p.ftp_hist[p.ftp_hist.length - 1].eftp : null;

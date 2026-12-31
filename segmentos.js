@@ -181,7 +181,7 @@ function vSegGpx() {
     <details class="card"><summary style="margin:0">Cómo añadir más segmentos</summary>${ay}<label for="sgb">Peso de tu bici y equipo (kg)</label><input id="sgb" type="number" inputmode="decimal" min="4" max="40" step="0.5" value="${Segmentos.conf.bici || 9}" onchange="const v=+this.value;if(v>=4&&v<=40){Segmentos.haz({op:'conf',k:'bici',v});pintar()}"><p class="ayuda">Sirve para calcular los vatios.</p></details>`;
 }
 const sgPend = () => { const n = Segmentos.segmentos.filter(s => !Object.values(esfuerzos?.vistas || {}).some(v => v.includes(s.id))).length, p = esfuerzos?.pendientes || 0;
-  return n || p ? `<div class="note" style="margin:0 0 12px">${n ? "Busco tus tiempos en las salidas del último año. Pulsa «Actualizar ahora» en Hoy o espera a la próxima hora." : `Quedan ${p} salidas por revisar. Se completan solas cada hora.`}</div>` : ""; };
+  return n || p ? `<div class="note" style="margin:0 0 12px">${n ? "Busco tus tiempos en las salidas del último año. Se hace solo al abrir la app." : `Quedan ${p} salidas por revisar. Se completan solas cada hora.`}</div>` : ""; };
 const sgPasos = () => `<ol class="sgay"><li>Pon un KOM o un objetivo a cada segmento.</li><li>Guarda los archivos${window.AppEntrenos?.guardar ? ": quedan en Descargas, carpeta Edge" : ""}.</li><li>Conecta el Edge por USB a un ordenador y copia los <b>.fit</b> en <b>Garmin/NewFiles</b>.</li><li>Desconéctalo y enciéndelo: aparecerán en sus segmentos.</li></ol><p class="ayuda">Si no salen, deja activados en Garmin Connect los segmentos de Garmin en lugar de los de Strava. Si cambias un tiempo, borra el segmento del Edge y copia el archivo nuevo.</p>`;
 
 function vSegmento(s) {

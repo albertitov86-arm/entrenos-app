@@ -26,6 +26,8 @@ const DIB = {
   atras: '<path d="M15 5l-7 7 7 7"/>', play: '<path d="M8 5v14l11-7z" fill="currentColor"/>', pausa: '<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3.500"/>',
   luna: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',
   estrella: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/>' };
+const RODANDO = document.querySelector("#v .rodando")?.outerHTML || "", rodando = t => RODANDO.replace("Cargando tus datos", t);
+const RUEDA = `<svg class="rueda" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="11.200" stroke-width="2.200"/><path d="M13 13L23.5 13.0M13 13L21.0 19.7M13 13L14.8 23.3M13 13L7.8 22.1M13 13L3.1 16.6M13 13L3.1 9.4M13 13L7.7 3.9M13 13L14.8 2.7M13 13L21.0 6.3" stroke-width=".9" opacity=".75"/><circle cx="13" cy="13" r="4.600" stroke-width="2.200" stroke-dasharray="1.500 1.390"/><circle cx="13" cy="13" r="1.600" fill="currentColor" stroke="none"/></svg>`;
 const icono = (k, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[k]}</svg>`;
 const DEP_I = { Carretera: "bici", Gravel: "bici", MTB: "bici", Rodillo: "bici", "Bici eléctrica": "bici", Correr: "correr", Nadar: "nadar", Fuerza: "musculo", HIIT: "rayo", Fútbol: "balon", Senderismo: "andar", Caminar: "andar", Kayak: "remo", Remo: "remo", Tenis: "raqueta", Pádel: "raqueta" };
 const icoDep = (t, n = 15) => icono(DEP_I[t] || "pulso", n);
@@ -68,10 +70,10 @@ function vRecorridos() {
   if (id) return `<div class="rcv"><div class="rch"><button class="rcx" onclick="rcAbre(null)" aria-label="Ver todos los recorridos">${icono("atras", 22)}</button><div><b>${esc(r?.n || RC.datos.get(id)?.nombre || "Recorrido")}</b><span>${r ? `${fechaBonita(r.f.slice(0, 10)).replace(/^./, c => c.toUpperCase())} · ${num(r.km, 1)} km · ${hms(r.min * 60)}${r.up ? ` · ${num(r.up)} m+` : ""}` : "Archivo GPX abierto en este móvil"}</span></div></div>${rcVisor(id)}</div>`;
   const gpx = `<label class="b nfile" style="width:100%;margin-bottom:12px">Ver un archivo GPX<input type="file" aria-label="Archivo GPX para ver" onchange="rcGpx(this)"></label>`;
   const q = llano(RC.q), l = (recorridos?.rutas || []).filter(x => !q || llano(x.n + " " + rcTipo(x.tp)).includes(q));
-  if (!recorridos?.rutas?.length) return `<div class="card empty">Aún no hay recorridos.<br>Pulsa «Actualizar ahora» en Hoy para traerlos.</div>${gpx}`;
+  if (!recorridos?.rutas?.length) return `<div class="card empty">Aún no hay recorridos.<br>Se traen solos al abrir la app.</div>${gpx}`;
   return `<input type="search" autocomplete="off" aria-label="Buscar recorrido" placeholder="Buscar: Cazorla, carrera, rodillo" style="font-size:16px;min-height:48px;margin-bottom:12px" value="${esc(RC.q)}" onchange="RC.q=this.value;RC.ver=20;pintar()">${gpx}
     ${l.slice(0, RC.ver).map(x => `<button class="card sgit rcit" onclick="rcAbre('${esc(x.id)}')">${rcMini(x.m)}<span><b>${esc(x.n)}</b><span class="mut sm">${fechaBonita(x.f.slice(0, 10))}/${x.f.slice(2, 4)} · ${rcTipo(x.tp)}</span></span><span class="der"><b>${num(x.km, 1)} km</b><span class="mut sm">${x.up ? num(x.up) + " m+" : hms(x.min * 60)}</span></span></button>`).join("") || `<div class="card empty">Ninguno coincide.</div>`}
-    ${l.length > RC.ver ? `<button class="b" style="width:100%" onclick="RC.ver+=20;pintar()">Ver más</button>` : ""}${recorridos.pendientes ? `<p class="ayuda">Quedan ${recorridos.pendientes} salidas por preparar. Se completan solas cada hora.</p>` : ""}`;
+    ${l.length > RC.ver ? `<button class="b" style="width:100%" onclick="RC.ver+=20;pintar()">Ver más</button>` : ""}${recorridos.pendientes ? `<p class="ayuda">Quedan ${recorridos.pendientes} salidas por preparar. Se completan solas con cada actualización.</p>` : ""}`;
 }
 async function rcGpx(inp) {
   const f = inp.files[0]; inp.value = ""; if (!f) return;
@@ -89,7 +91,7 @@ async function rcGpx(inp) {
 }
 /* ---- Visor: se puede poner en cualquier pantalla ---- */
 function rcVisor(id) {
-  const r = RC.datos.get(id); if (!r) return `<div class="card empty">${RC.fallo ? `${esc(RC.fallo)}<br><button class="lnk" onclick="RC.fallo='';rcTrae('${esc(id)}');pintar()">Reintentar</button>` : "Trayendo el recorrido…"}</div>`;
+  const r = RC.datos.get(id); if (!r) return `<div class="card empty">${RC.fallo ? `${esc(RC.fallo)}<br><button class="lnk" onclick="RC.fallo='';rcTrae('${esc(id)}');pintar()">Reintentar</button>` : rodando("Trayendo el recorrido")}</div>`;
   const cs = Object.keys(CAPAS).filter(k => r[k]); if (!cs.includes(RC.capa)) RC.capa = cs[0] || "";
   return `<div class="card rc" id="rc" data-id="${esc(id)}"><div class="rcm"><div class="rct"></div><canvas class="rcc" role="img" aria-label="Recorrido sobre el mapa"></canvas><button class="rcq" onclick="rcMapa()">${RC.mapa ? "Quitar mapa" : "Ver mapa"}</button><div class="rcb"><button onclick="RC.vel=RC.vel===4?1:RC.vel*2;this.textContent='×'+RC.vel" aria-label="Velocidad de la animación">×${RC.vel}</button><button class="pri" id="rcplay" onclick="rcAnda(!RC.anda)" aria-label="${RC.anda ? "Pausa" : "Reproducir"}">${icono(RC.anda ? "pausa" : "play", 24)}</button></div>${RC.mapa ? `<a class="rca" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>` : ""}</div>
     <div class="rcd">${[["km", "Distancia"], ["t", r.sinT ? "Faltan" : "Tiempo"], ["e", "Altitud"], ["pe", "Pendiente"]].map(([k, n]) => `<div><span>${n}</span><b data-k="${k}">–</b></div>`).join("")}</div>

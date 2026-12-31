@@ -68,29 +68,41 @@ async function lanzar(prueba) {
   } catch (e) { toast("No se pudo lanzar: " + e.message, 4500); }
 }
 
-async function lanzarInforme() {
-  if (demo()) { toast("Modo demo: conecta tu repositorio en Ajustes"); return; }
+let ramaGH = "";
+/* auto: la app lo lanza sola al abrirla o al volver a ella, si lo último tiene más de 3 minutos */
+async function lanzarInforme(auto = false) {
+  if (demo()) { if (!auto) toast("Modo demo: conecta tu repositorio en Ajustes"); return; }
   if (actualizando) return;
+  const avisa = () => { App.estado(); if (!auto && $("#v").hidden) pintar(); };
+  const foto = () => JSON.stringify([{ ...panel, generado: 0 }, informes]);
+  let cambio = false;
+  actualizando = true; avisa();
   try {
-    const info = await gh(repo()), t0 = Date.now() - 10000;
-    await gh(`${repo()}/actions/workflows/informe.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: info.default_branch }) });
-    actualizando = true; pintar();
-    const inicio = Date.now();
-    while (Date.now() - inicio < 4 * 60000) {
-      await new Promise(r => setTimeout(r, 6000));
-      const r = await ultimaRunInforme();
-      if (r && new Date(r.created_at).getTime() >= t0 && r.status === "completed") {
-        if (r.conclusion === "success") {
-          try { informes = (await leerArchivo("informes.json")).json; } catch {}
-          try { panel = (await leerArchivo("panel.json")).json; } catch {}
-          await cargarTiempo(); await cargarEsfuerzos(); await cargarRecorridos();
-          toast("Datos actualizados");
-        } else toast("La actualización falló. Mira el registro en GitHub.", 4500);
-        break;
-      }
+    const prev = await ultimaRunInforme(), viva = prev && prev.status !== "completed", id0 = prev?.id || 0;
+    if (auto && !viva && runInforme && Date.now() - new Date(runInforme.updated_at) < 3 * 60000) return;
+    if (!viva) {
+      ramaGH ||= (await gh(repo())).default_branch;
+      await gh(`${repo()}/actions/workflows/informe.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: ramaGH }) });
     }
-  } catch (e) { toast("No se pudo actualizar: " + e.message, 4500); }
-  actualizando = false; pintar();
+    const inicio = Date.now(); let fin = null;
+    while (!fin && Date.now() - inicio < 3 * 60000) {
+      await new Promise(r => setTimeout(r, 2500));
+      const r = await ultimaRunInforme();
+      if (r && (viva ? r.id >= id0 : r.id > id0) && r.status === "completed") fin = r;
+    }
+    if (!fin) throw new Error("GitHub está tardando más de lo normal");
+    if (fin.conclusion !== "success") throw new Error("falló en GitHub");
+    const antes = foto();
+    const [i, p] = await Promise.all([leerArchivo("informes.json").catch(() => null), leerArchivo("panel.json").catch(() => null), cargarTiempo(), cargarEsfuerzos(), cargarRecorridos()]);
+    if (i) informes = i.json; if (p) panel = p.json;
+    cambio = foto() !== antes;
+    if (!auto) toast(cambio ? "Datos actualizados" : "Ya lo tenías todo al día");
+  } catch (e) { console.warn(e); if (!auto) toast("No se pudo actualizar: " + e.message, 4500); }
+  finally {
+    actualizando = false;
+    const a = document.activeElement, ocupado = RC.anda || /^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName || "") || document.querySelector("#v .plg[open],#vista details[open]");
+    if (!auto || (cambio && !ocupado)) pintar(); else { App.estado(); if (cambio) toast("Hay datos nuevos. Cambia de pantalla para verlos.", 4000); }
+  }
 }
 
 async function estadoRun() {
@@ -300,7 +312,7 @@ async function reparar() {
 function pintar() { App.pintar(); }
 
 function pintarSeguro() {
-  if (!cfg) { $("#vista").innerHTML = `<div class="card empty">Cargando…</div>`; return; }
+  if (!cfg) { $("#vista").innerHTML = `<div class="card empty">${rodando("Cargando")}</div>`; return; }
   for (const k in GRAF) delete GRAF[k];
   $("#vista").innerHTML = ({ panel: vPanel, resumen: vResumen, plan: vPlan, informes: vInformes, consulta: vConsulta, ajustes: vAjustes, tiempo: vTiempo, nutricion: vNutricion, segmentos: vSegmentos, recorridos: vRecorridos })[tab]();
   pintarRun();

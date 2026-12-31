@@ -155,7 +155,7 @@ main{overflow-x:clip}
 .nuevo .tope{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
 .nuevo .tope h1{margin:2px 0 0;font-size:30px;font-weight:500}
 .refr{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;flex:none}
-.refr.gira svg{animation:gira 1.2s linear infinite;color:var(--acc)}
+.refr.gira svg{animation:gira .9s linear infinite;color:var(--acc)}
 @keyframes gira{to{transform:rotate(360deg)}}
 .nuevo .subn{display:flex;gap:8px;overflow-x:auto;margin:0 -14px 14px;padding:0 14px;scrollbar-width:none}
 .nuevo .subn::-webkit-scrollbar{display:none}
@@ -244,3 +244,16 @@ main{overflow-x:clip}
 .nuevo .menu .icm{width:54px;height:54px;border-radius:17px}
 .nuevo .menu .icm svg{width:28px;height:28px}
 @media(max-width:740px){.nuevo .subn{gap:5px}.nuevo .subn a{flex:1 0 auto;padding:0 7px;font-size:13px}}
+
+/* Hora de la última actualización y bicicleta rodando */
+.act{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px}
+.act small{font-size:11px;line-height:1.2;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rodando{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:60vh;color:var(--mut)}
+#vista .rodando{min-height:180px}
+.rodando svg{width:150px;height:auto;overflow:visible}
+.rodando p{margin:0;font-size:14px}
+.rodando .gr{transform-box:fill-box;transform-origin:center;animation:gira .8s linear infinite}
+.rodando .pl{animation-duration:1.500s}
+.rodando .sue{stroke-dasharray:16 10;animation:suelo .45s linear infinite}
+@keyframes suelo{to{stroke-dashoffset:26}}
+@media(prefers-reduced-motion:reduce){.rodando .gr,.rodando .sue,.refr.gira svg{animation-duration:4s}}
