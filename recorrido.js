@@ -23,6 +23,7 @@ const DIB = {
   balon: '<circle cx="12" cy="12" r="8.800"/><path d="M12 8l3.800 2.800-1.500 4.400H9.700l-1.500-4.400zM12 8V3.200M15.800 10.800l4.600-1.500M14.300 15.200l2.800 4M9.700 15.200l-2.800 4M8.200 10.800 3.600 9.300"/>',
   remo: '<path d="M2.500 15.500c5 3 14 3 19 0-2 4-5 5-9.500 5s-7.500-1-9.500-5zM6 4l12 13M4.500 5.500 7.500 2.500M9.500 10.500l1 5"/>',
   raqueta: '<ellipse cx="14.500" cy="8.500" rx="5" ry="6" transform="rotate(40 14.500 8.500)"/><path d="M10.500 13 4 20.500M11.500 6l6 5.500M15 4.500l-4 5"/>',
+  atras: '<path d="M15 5l-7 7 7 7"/>', play: '<path d="M8 5v14l11-7z" fill="currentColor"/>', pausa: '<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3.500"/>',
   luna: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',
   estrella: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z"/>' };
 const icono = (k, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[k]}</svg>`;
@@ -64,7 +65,7 @@ const rcMini = m => { const p = SG.separa(m), la = p.map(a => a[0]), lo = p.map(
 const rcTipo = t => /Virtual/.test(t) ? "Rodillo" : /Run/.test(t) ? "Carrera" : /Walk|Hike/.test(t) ? "A pie" : /Mountain/.test(t) ? "MTB" : /Gravel/.test(t) ? "Gravel" : "Bici";
 function vRecorridos() {
   const id = RC.abierto, r = recorridos?.rutas?.find(x => x.id === id);
-  if (id) return `<button class="lnk" onclick="rcAbre(null)">Ver todos los recorridos</button><div class="ses-title" style="margin:6px 0 2px">${esc(r?.n || RC.datos.get(id)?.nombre || "Recorrido")}</div><div class="mut sm" style="margin-bottom:12px">${r ? `${fechaBonita(r.f.slice(0, 10)).replace(/^./, c => c.toUpperCase())}/${r.f.slice(0, 4)} · ${rcTipo(r.tp)} · ${num(r.km, 1)} km · ${hms(r.min * 60)}${r.up ? ` · ${num(r.up)} m+` : ""}` : "Archivo GPX abierto en este móvil"}</div>${rcVisor(id)}`;
+  if (id) return `<div class="rcv"><div class="rch"><button class="rcx" onclick="rcAbre(null)" aria-label="Ver todos los recorridos">${icono("atras", 22)}</button><div><b>${esc(r?.n || RC.datos.get(id)?.nombre || "Recorrido")}</b><span>${r ? `${fechaBonita(r.f.slice(0, 10)).replace(/^./, c => c.toUpperCase())} · ${num(r.km, 1)} km · ${hms(r.min * 60)}${r.up ? ` · ${num(r.up)} m+` : ""}` : "Archivo GPX abierto en este móvil"}</span></div></div>${rcVisor(id)}</div>`;
   const gpx = `<label class="b nfile" style="width:100%;margin-bottom:12px">Ver un archivo GPX<input type="file" aria-label="Archivo GPX para ver" onchange="rcGpx(this)"></label>`;
   const q = llano(RC.q), l = (recorridos?.rutas || []).filter(x => !q || llano(x.n + " " + rcTipo(x.tp)).includes(q));
   if (!recorridos?.rutas?.length) return `<div class="card empty">Aún no hay recorridos.<br>Pulsa «Actualizar ahora» en Hoy para traerlos.</div>${gpx}`;
@@ -90,24 +91,28 @@ async function rcGpx(inp) {
 function rcVisor(id) {
   const r = RC.datos.get(id); if (!r) return `<div class="card empty">${RC.fallo ? `${esc(RC.fallo)}<br><button class="lnk" onclick="RC.fallo='';rcTrae('${esc(id)}');pintar()">Reintentar</button>` : "Trayendo el recorrido…"}</div>`;
   const cs = Object.keys(CAPAS).filter(k => r[k]); if (!cs.includes(RC.capa)) RC.capa = cs[0] || "";
-  return `<div class="card rc" id="rc" data-id="${esc(id)}"><div class="rcm"><div class="rct"></div><canvas class="rcc" role="img" aria-label="Recorrido sobre el mapa"></canvas><button class="rcq" onclick="rcMapa()">${RC.mapa ? "Quitar mapa" : "Ver mapa"}</button>${RC.mapa ? `<a class="rca" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>` : ""}</div>
-    <div class="rcd">${[["km", "Distancia"], ["t", r.sinT ? "Faltan" : "Tiempo"], ["e", "Altitud"], ["pe", "Pendiente"], ...cs.map(k => [k, CAPAS[k][0]])].map(([k, n]) => `<div ${CAPAS[k] ? `style="--c:${CAPAS[k][2]}"` : ""}><span>${n}</span><b data-k="${k}">–</b></div>`).join("")}</div>
-    <div class="rcp"><canvas role="img" aria-label="Perfil de altitud"></canvas><input type="range" min="0" max="1000" step="1" value="${Math.round(RC.p * 1000)}" aria-label="Punto del recorrido" oninput="RC.p=this.value/1000;rcAnda(false);rcPinta()"></div>
-    <div class="rcb"><button class="b pri" id="rcplay" onclick="rcAnda(!RC.anda)">${RC.anda ? "Pausa" : "Reproducir"}</button><button class="b" onclick="RC.vel=RC.vel===4?1:RC.vel*2;this.textContent='×'+RC.vel" aria-label="Velocidad de la animación">×${RC.vel}</button></div>
-    ${cs.length > 1 ? `<div class="sems" style="margin:12px 0 0">${cs.map(k => `<button class="${RC.capa === k ? "on" : ""}" aria-pressed="${RC.capa === k}" onclick="RC.capa='${k}';pintar()">${CAPAS[k][0]}</button>`).join("")}</div>` : ""}
-    ${r.nota ? `<p class="ayuda" style="margin-bottom:0">${esc(r.nota)}</p>` : r.sinT ? `<p class="ayuda" style="margin-bottom:0">Este GPX no trae tiempos, así que no hay velocidad. Es lo normal en rutas planificadas.</p>` : `<p class="ayuda" style="margin-bottom:0">Desliza por el perfil para ir a un punto. Las paradas se acortan.</p>`}</div>`;
+  return `<div class="card rc" id="rc" data-id="${esc(id)}"><div class="rcm"><div class="rct"></div><canvas class="rcc" role="img" aria-label="Recorrido sobre el mapa"></canvas><button class="rcq" onclick="rcMapa()">${RC.mapa ? "Quitar mapa" : "Ver mapa"}</button><div class="rcb"><button onclick="RC.vel=RC.vel===4?1:RC.vel*2;this.textContent='×'+RC.vel" aria-label="Velocidad de la animación">×${RC.vel}</button><button class="pri" id="rcplay" onclick="rcAnda(!RC.anda)" aria-label="${RC.anda ? "Pausa" : "Reproducir"}">${icono(RC.anda ? "pausa" : "play", 24)}</button></div>${RC.mapa ? `<a class="rca" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>` : ""}</div>
+    <div class="rcd">${[["km", "Distancia"], ["t", r.sinT ? "Faltan" : "Tiempo"], ["e", "Altitud"], ["pe", "Pendiente"]].map(([k, n]) => `<div><span>${n}</span><b data-k="${k}">–</b></div>`).join("")}</div>
+    <div class="rcd rcs">${cs.map(k => `<button style="--c:${CAPAS[k][2]}" data-capa="${k}" aria-pressed="${RC.capa === k}" onclick="rcCapa('${k}')"><span>${CAPAS[k][0]}</span><b data-k="${k}">–</b></button>`).join("")}</div>
+    <div class="rcp"><canvas role="img" aria-label="Perfil de altitud"></canvas><input type="range" min="0" max="1000" step="1" value="${Math.round(RC.p * 1000)}" aria-label="Punto del recorrido" onpointerdown="RC.toca=true;RC.p0=RC.p" onpointercancel="RC.p=RC.p0;rcSuelta()" oninput="RC.p=this.value/1000;rcPinta()"></div>
+    ${r.nota || r.sinT ? `<p class="ayuda">${r.nota ? esc(r.nota) : "Este GPX no trae tiempos, así que no hay velocidad."}</p>` : ""}</div>`;
 }
+function rcCapa(k) { RC.capa = k; document.querySelectorAll("#rc [data-capa]").forEach(b => b.setAttribute("aria-pressed", b.dataset.capa === k)); rcPinta(); }
+/* Con el dedo en el perfil la animación espera, y al soltar sigue sola */
+function rcSuelta() { if (RC.toca) { RC.toca = false; rcPinta(); } }
+for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, rcSuelta);
 function rcMapa() { RC.mapa = !RC.mapa; LS.set("p27-mapa", RC.mapa); pintar(); }
 function rcAnda(si) {
-  RC.anda = si; if (si && RC.p >= 1) RC.p = 0; const b = document.querySelector("#rcplay"); if (b) b.textContent = si ? "Pausa" : "Reproducir";
+  RC.anda = si; if (si && RC.p >= 1) RC.p = 0; const b = document.querySelector("#rcplay"); if (b) { b.innerHTML = icono(si ? "pausa" : "play", 24); b.setAttribute("aria-label", si ? "Pausa" : "Reproducir"); }
   cancelAnimationFrame(RC.raf); if (!si) return; let u = 0;
-  const paso = h => { if (!RC.anda) return; if (!document.querySelector("#rc")) { RC.anda = false; return; } if (u) RC.p = Math.min(1, RC.p + Math.min(100, h - u) / 45000 * RC.vel); u = h; rcPinta(); if (RC.p >= 1) return rcAnda(false); RC.raf = requestAnimationFrame(paso); };
+  const paso = h => { if (!RC.anda) return; if (!document.querySelector("#rc")) { RC.anda = false; return; } if (RC.toca) { u = h; RC.raf = requestAnimationFrame(paso); return; } if (u) RC.p = Math.min(1, RC.p + Math.min(100, h - u) / 45000 * RC.vel); u = h; rcPinta(); if (RC.p >= 1) return rcAnda(false); RC.raf = requestAnimationFrame(paso); };
   RC.raf = requestAnimationFrame(paso);
 }
 /* Mercator, como los mapas de internet */
 const mX = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z, mY = (la, z) => { const s = Math.sin(la * Math.PI / 180); return (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
 let rcG = null;
 function montaRecorrido() {
+  document.querySelector("#clasica").classList.toggle("rcfull", !!document.querySelector("#vista .rcv"));
   const el = document.querySelector("#rc"); if (!el) { rcG = null; return; }
   const r = RC.datos.get(el.dataset.id), M = el.querySelector(".rcm"), P = el.querySelector(".rcp"), W = M.clientWidth, H = M.clientHeight, dpr = Math.min(2.5, devicePixelRatio || 1); if (!W || !r) return;
   const la = r.p.map(a => a[0]), lo = r.p.map(a => a[1]), B = [Math.min(...lo), Math.min(...la), Math.max(...lo), Math.max(...la)], w0 = mX(B[2], 0) - mX(B[0], 0), h0 = mY(B[1], 0) - mY(B[3], 0);
@@ -135,7 +140,7 @@ function rcPinta() {
   /* datos */
   const pon = (k, t) => { if (b[k] && b[k].textContent !== t) b[k].textContent = t; };
   pon("km", num(d / 1000, 1) + " km"); pon("t", r.sinT ? num((D - d) / 1000, 1) + " km" : SG.fmt(en(r.t))); pon("e", num(en(r.e)) + " m"); pon("pe", num(en(r.pe), 1) + " %"); for (const k in CAPAS) if (r[k]) pon(k, en(r[k]) == null ? "–" : `${num(en(r[k]))} ${CAPAS[k][1]}`);
-  if (document.activeElement !== rg || RC.anda) rg.value = Math.round(RC.p * 1000);
+  if (!RC.toca) rg.value = Math.round(RC.p * 1000);
 }
 addEventListener("resize", () => { if (rcG) montaRecorrido(); });
 /* En el informe de una salida: botón que abre su recorrido */

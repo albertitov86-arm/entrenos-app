@@ -277,4 +277,32 @@ h2.conico svg{flex:none;color:var(--acc)}
 .viejo .rcp canvas{position:absolute;inset:0;width:100%;height:100%}
 .viejo .rcp input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;touch-action:pan-y}
 .viejo .rcp:focus-within{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
-.viejo .rcb{display:grid;grid-template-columns:1fr 72px;gap:10px;margin-top:12px}
+
+/* Recorrido: visor con los mandos sobre el mapa */
+.viejo .rca{bottom:auto;top:6px}
+.viejo .rcb{position:absolute;right:8px;bottom:8px;display:flex;gap:8px;align-items:center}
+.viejo .rc>.ayuda{margin-top:10px;margin-bottom:0}
+.viejo .rcb button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(18,19,20,.72);color:var(--tx);font:600 14px inherit;font-family:inherit;display:grid;place-items:center;padding:0}
+.viejo .rcb .pri{width:52px;height:52px;background:var(--acc);color:#0d1530}
+.viejo .rcd{gap:6px}
+.viejo .rcd>*{padding:6px 8px;border-radius:12px;min-width:0}
+.viejo .rcd button{border:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit}
+.viejo .rcd button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c)}
+.viejo .rcd b{font-size:15px;overflow:hidden;text-overflow:clip}
+#clasica.rcfull>.volver,#clasica.rcfull>h1{display:none}
+.viejo .rcv{position:fixed;z-index:5;left:64px;right:0;top:0;bottom:0;padding:16px;max-width:900px;display:flex;flex-direction:column;overflow-y:auto}
+.viejo .rch{flex:none;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.viejo .rch>div{min-width:0}
+.viejo .rch b,.viejo .rch span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viejo .rch b{font-size:17px;font-weight:600}
+.viejo .rch span{font-size:13px;color:var(--mut)}
+.viejo .rcx{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--tx);display:grid;place-items:center;padding:0}
+.viejo .rcv .rc{flex:1 0 auto;display:flex;flex-direction:column;margin:0;padding-bottom:12px}
+.viejo .rcv .rcm{flex:1 1 190px;height:auto;min-height:190px}
+.viejo .rcv .rcd{flex:none;margin-top:8px}
+.viejo .rcv .rcp{flex:none;height:clamp(84px,13vh,120px);margin-top:8px}
+.viejo .rcv>.empty{margin:0}
+@media(max-width:740px){.viejo .rcv{left:0;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;bottom:calc(62px + env(safe-area-inset-bottom))}.viejo .rcv .rc>*:not(.rcm){margin-left:10px;margin-right:10px}}
+@media(max-width:360px){.viejo .rcd b{font-size:13.500px}.viejo .rcd>*{padding:5px 6px}.viejo .rcd span{font-size:11px}}
+.viejo .rcd.rcs{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));margin-top:4px}
+.viejo .rcv .rcs{margin-top:4px}
