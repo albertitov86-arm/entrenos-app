@@ -101,7 +101,7 @@ async function lanzarInforme(auto = false) {
   finally {
     actualizando = false;
     const a = document.activeElement, ocupado = RC.anda || /^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName || "") || document.querySelector("#v .plg[open],#vista details[open]");
-    if (!auto || (cambio && !ocupado)) pintar(); else { App.estado(); if (cambio) toast("Hay datos nuevos. Cambia de pantalla para verlos.", 4000); }
+    if (!auto || (cambio && !ocupado)) pintar(); else { App.estado(); refrescaClima(); if (cambio) toast("Hay datos nuevos. Cambia de pantalla para verlos.", 4000); }
   }
 }
 

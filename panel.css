@@ -257,3 +257,32 @@ main{overflow-x:clip}
 .rodando .sue{stroke-dasharray:16 10;animation:suelo .45s linear infinite}
 @keyframes suelo{to{stroke-dashoffset:26}}
 @media(prefers-reduced-motion:reduce){.rodando .gr,.rodando .sue,.refr.gira svg{animation-duration:4s}}
+
+/* El tiempo de ahora */
+.nuevo .clima{padding:0;color:#fff}
+.clima .pais{position:absolute;left:0;top:0;width:100%;height:232px}
+.clima>*:not(.pais){position:relative}
+.clt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 12px 0}
+.clp,.cle{display:inline-flex;align-items:center;gap:6px;border-radius:18px;background:rgba(10,14,20,.5);color:#fff;font:600 13.500px inherit;font-family:inherit;border:0;padding:0 12px;min-height:36px;white-space:nowrap}
+.clp{cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}.clp:disabled{cursor:default}.clp svg{flex:none}
+.cle::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.clm{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 16px 0;height:184px;box-sizing:border-box;color:#fff;text-decoration:none;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.clm>div>b,.clm>div>span{display:block;font-size:14px;line-height:1.35}.clm b{font-weight:600}
+.clg{font-size:62px;line-height:1;font-weight:600;letter-spacing:-.04em;margin-bottom:6px}
+.clv{text-align:center;flex:none;width:112px}.clv svg{width:104px;height:104px;overflow:visible;display:block;margin:0 auto 2px;text-shadow:none}
+.clv>span,.clv>b{font-size:13px!important}
+.clv text{fill:#fff;text-anchor:middle;font-family:inherit}.ros text{font-size:9px;font-weight:600;opacity:.7}
+.clv .vel{font-size:23px;font-weight:700}.clv .uni{font-size:8.500px;opacity:.85}
+.agu{transform-origin:50px 50px;animation:vela 3.500s ease-in-out infinite}
+.clh{display:grid;grid-template-columns:repeat(5,1fr);padding:12px 8px 14px;background:var(--card);color:var(--tx);text-decoration:none;text-align:center}
+.clh>div{display:flex;flex-direction:column;align-items:center;gap:4px}.clh small,.clh span{font-size:12px;color:var(--mut);white-space:nowrap}.clh span svg{margin-right:3px;color:var(--acc)}.clh b{font-size:15px;font-weight:600}.clh .tico{color:#F0B429}.clh .moj .tico{color:#7fb4f5}
+.cln{margin:0;padding:0 16px 14px;background:var(--card);color:var(--mut);font-size:13px;text-align:center}
+.nu{animation:nubes 28s ease-in-out infinite alternate}.vi{animation:viento 5s linear infinite}.go{animation:gota .75s linear infinite}.go.nv{animation-duration:5s}
+.es{animation:brilla 4s ease-in-out infinite}.hal{animation:brilla 5s ease-in-out infinite}
+@keyframes vela{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes nubes{from{transform:translateX(-22px)}to{transform:translateX(26px)}}
+@keyframes viento{0%{transform:translateX(calc(var(--v)*-150px));opacity:0}25%,70%{opacity:1}100%{transform:translateX(calc(var(--v)*190px));opacity:0}}
+@keyframes gota{from{transform:translateY(-14px);opacity:0}30%{opacity:1}to{transform:translateY(70px);opacity:0}}
+@keyframes brilla{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.clima *{animation:none!important}.vi{opacity:.6}}
+@media(max-width:350px){.clg{font-size:50px}.clv{width:98px}.clv svg{width:92px;height:92px}}

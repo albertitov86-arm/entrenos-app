@@ -258,6 +258,42 @@ function bTiempo(id) {
   return `<h2>El tiempo que tuviste</h2><div class="card"><div class="row">${ico(x.c, 34)}<div class="big">${x.s}°</div><div class="sp mut sm">de sensación (${x.tmin}° a ${x.tmax}° reales)<br>viento ${del(x.d ?? 0)}, ${x.v} km/h y rachas de ${x.r}</div></div><p class="sm" style="margin:10px 0">${fraseT(x)}</p>${detalleT(x)}</div>`;
 }
 /* Tarjeta para la pantalla Hoy */
+/* Cómo está ahora mismo: paisaje con el cielo del momento, brújula del viento y las próximas horas */
+const sitiosT = () => [...(tiempo?.sitios || []).map((s, i) => [i, s.n]), ...MIOS.l.map(x => [x.id, x.n])];
+function otroSitio() { const l = sitiosT(), i = l.findIndex(([k]) => k === TP.sitio); tpon("sitio", l[(i + 1) % l.length][0]); }
+function paisaje(m, k, fase) {
+  const N = fase === "noche", nub = k !== "sol" && k !== "luna" && !(k === "nubesol" && N && m.c <= 1), agua = k === "lluvia" || k === "tormenta", gris = nub && k !== "nubesol";
+  const [a, b] = k === "tormenta" ? ["#1b2030", "#454a63"] : agua ? N ? ["#10161e", "#26313d"] : ["#2a3644", "#50647a"] : k === "nieve" ? ["#3f5064", "#8597ab"] : k === "niebla" ? ["#434b54", "#737d88"] : N ? gris ? ["#11161e", "#2a3441"] : ["#0b1230", "#2a3768"] : fase === "bajo" ? ["#33386e", "#c4694a"] : gris ? ["#384a60", "#6d8197"] : ["#1b5aa0", "#5698d6"];
+  const vx = Math.sin((m.d + 180) * Math.PI / 180) >= 0 ? 1 : -1, dur = Math.max(1.6, 9 - m.v / 5), az = n => (n * 137) % 360;
+  const nube = (x, y, e, o, s) => `<g class="nu" style="animation-duration:${s}s;animation-direction:${vx > 0 ? "normal" : "reverse"}"><g transform="translate(${x} ${y}) scale(${e})" fill="${gris ? "#c3ccd6" : "#fff"}" opacity="${o}"><circle cx="18" cy="20" r="13"/><circle cx="36" cy="13" r="17"/><circle cx="55" cy="21" r="12"/><rect x="6" y="19" width="61" height="14" rx="7"/></g></g>`;
+  return `<svg class="pais" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="360" height="200" fill="url(#ciel)"/>
+    ${N && !gris ? Array.from({ length: 22 }, (_, i) => `<circle class="es" cx="${az(i + 1)}" cy="${8 + (i * 53) % 105}" r="${i % 3 ? .8 : 1.300}" fill="#fff" style="animation-delay:-${i % 5}s"/>`).join("") : ""}
+    ${gris ? "" : N ? `<path transform="translate(-46 26)" d="M222 34a20 20 0 1 0 14 26 16 16 0 0 1-14-26z" fill="#f3ecd2"/>` : `<g transform="translate(${fase === "bajo" ? 172 : 178} ${fase === "bajo" ? 124 : 72})"><circle class="hal" r="34" fill="#ffd76a" opacity=".22"/><circle r="19" fill="${fase === "bajo" ? "#ffb25e" : "#ffd45c"}"/></g>`}
+    ${nub ? nube(148, 46, .95, gris ? .5 : .85, 26) + nube(40, 62, .6, gris ? .32 : .4, 34) + (gris ? nube(250, 14, .8, .35, 30) + nube(110, 8, .7, .3, 38) : "") : ""}
+    ${k === "niebla" ? [70, 95, 120].map((y, i) => `<rect class="nu" style="animation-duration:${18 + i * 5}s" x="-20" y="${y}" width="400" height="12" rx="6" fill="#fff" opacity=".16"/>`).join("") : ""}
+    ${agua ? `<g stroke="#a9cdf5" stroke-width="1.500" stroke-linecap="round" opacity=".75">${Array.from({ length: 26 }, (_, i) => `<path class="go" style="animation-delay:-${(i * .37 % 1).toFixed(2)}s" d="M${az(i)} ${(i * 41) % 110}l${vx * 4} 13"/>`).join("")}</g>` : k === "nieve" ? Array.from({ length: 24 }, (_, i) => `<circle class="go nv" style="animation-delay:-${(i * .73 % 4).toFixed(2)}s" cx="${az(i)}" cy="${(i * 41) % 110}" r="1.800" fill="#fff"/>`).join("") : ""}
+    <path d="M0 158 45 132 78 148 128 112 172 146 214 124 262 152 306 120 360 148V200H0z" fill="${N ? "#141b2b" : "#24384a"}" opacity=".75"/><path d="M0 178C50 158 92 170 140 162S236 180 286 166 340 166 360 170V200H0z" fill="${N ? "#0d1218" : "#17271f"}"/>
+    <g fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity="${Math.min(.75, .15 + m.v / 45).toFixed(2)}">${[[60, 88], [150, 112], [20, 128], [230, 98], [120, 72]].slice(0, m.v < 6 ? 0 : m.v < 15 ? 3 : 5).map(([x, y], i) => `<path class="vi" style="--v:${vx};animation-duration:${(dur + i * .5).toFixed(1)}s;animation-delay:-${i * 1.3}s" d="${i % 2 ? `M${x} ${y}h46` : vx > 0 ? `M${x} ${y}h52a7 7 0 1 0-7-7` : `M${x + 52} ${y}h-52a7 7 0 1 1 7-7`}"/>`).join("")}</g>
+    <g class="cic" transform="translate(62 147)"><g transform="scale(1.050)" fill="none" stroke="#f2f0ec" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="4.200"/><circle cx="20" cy="17" r="4.200"/><path d="M5 17l5-7h7l3 7M10 10l2 7 5-7M12 17l-1-5-3-3 6-5 3 4h3"/><circle cx="16.500" cy="1.500" r="1.900" fill="#f2f0ec"/></g></g></svg>`;
+}
+function climaHoy() {
+  try {
+    const S = sitioT() || tiempo?.sitios?.[0]; if (!S || (Date.now() - new Date(S.hecho || tiempo.hecho)) / 36e5 > 30) return "";
+    const ah = new Date(), i = Math.round((new Date(isoDe(ah) + "T12:00:00") - new Date(S.desde + "T12:00:00")) / 864e5) * 24 + ah.getHours(), m = i >= 0 && i < S.horas.t.length ? horaT(S, i) : null; if (!m || m.t == null) return "";
+    const [sa, sp] = (S.sol[Math.floor(i / 24)] || ["07:30", "20:00"]).map(enHoras), h = ah.getHours() + ah.getMinutes() / 60, luz = h >= sa - .4 && h <= sp + .4, tarde = luz && h > sp - .75, fase = !luz ? "noche" : h < sa + .8 || h > sp - .8 ? "bajo" : "dia";
+    let [n, k] = cielo(m.c); if (!luz && k === "sol") k = "luna";
+    const q = notaHora(m, "bici"), [col, est] = estT(q.n), C = { good: "#3DBE5A", s3: "#8ccf5e", warning: "#F0B429", critical: "#F0605A" }[col], peg = Object.entries(q.r).filter(([, v]) => v >= 5).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([x]) => x).join(" y ");
+    const varios = sitiosT().length > 1, pin = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500S5 15 5 9.800a7 7 0 0 1 14 0C19 15 12 21.500 12 21.500z"/><circle cx="12" cy="9.800" r="2.400"/></svg>`;
+    const L = [["N", 50, 24], ["E", 78, 53.5], ["S", 50, 83], ["O", 22, 53.5]].map(([t, x, y]) => `<text x="${x}" y="${y}">${t}</text>`).join("");
+    const hs = [1, 2, 3, 4, 5].map(d => i + d).filter(x => x < S.horas.t.length && S.horas.t[x] != null).map(x => { const o = horaT(S, x); return `<div${o.c > 50 ? ` class="moj"` : ""}><small>${x % 24}:00</small>${ico(o.c, 24, o.l)}<b>${num(o.t)}°</b><span>${flecha(o.d)}${num(o.v)}</span></div>`; }).join("");
+    return `<section class="card s4 clima">${paisaje(m, k, fase)}<div class="clt"><button class="clp" onclick="otroSitio()" ${varios ? "" : "disabled"} aria-label="${esc(S.n)}${varios ? ". Cambiar de sitio" : ""}">${pin}${esc(S.n)}${varios ? icono("giro", 13) : ""}</button><span class="cle" style="--c:${luz && !tarde ? C : "#9aa7c7"}">${!luz ? "Es de noche" : tarde ? "Anochece pronto" : `Para la bici: ${est.toLowerCase()}`}</span></div>
+      <a class="clm" href="#tiempo" aria-label="${n}, ${num(m.t)} grados, sensación ${num(m.s)}. Viento ${del(m.d)} a ${num(m.v)} kilómetros por hora, rachas de ${num(m.r)}. Ver el tiempo completo"><div><div class="clg">${num(m.t)}°</div><b>${n}</b><span>Sensación ${num(m.s)}°${m.p >= 15 ? ` · ${k === "nieve" ? "nieve" : "lluvia"} ${num(m.p)} %` : ""}</span></div>
+      <div class="clv"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="rgba(10,14,20,.45)" stroke="rgba(255,255,255,.35)" stroke-width="1.500"/><g class="ros">${L}</g><g style="transform:rotate(${m.d}deg);transform-origin:50px 50px"><g class="agu"><path d="M50 21 41 4q9 5 18 0z" fill="#6B93FF" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/></g></g><text class="vel" x="50" y="55">${num(m.v)}</text><text class="uni" x="50" y="66">km/h</text></svg><b>${del(m.d)[0].toUpperCase() + del(m.d).slice(1)}</b><span>rachas ${num(m.r)}</span></div></a>
+      <a class="clh" href="#tiempo" aria-label="Próximas horas">${hs}</a>${luz && !tarde && peg ? `<p class="cln">En contra ahora: ${peg}.</p>` : ""}</section>`;
+  } catch (e) { console.error(e); return ""; }
+}
+/* Pone al día solo esta tarjeta, sin repintar la pantalla */
+function refrescaClima() { const c = document.querySelector("#v .clima"), n = c && climaHoy(); if (n) c.outerHTML = n; }
 function tiempoHoy() {
   try {
     const S = sitioT() || tiempo?.sitios?.[0]; if (!S || (Date.now() - new Date(S.hecho || tiempo.hecho)) / 36e5 > 30) return "";

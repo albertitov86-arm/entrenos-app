@@ -199,7 +199,7 @@ async function cargar() {
   if (sg) Segmentos.base = sg.json;
   if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="clasica/">Abrir la versión anterior</a></div>`; return; }
   App.pintar(true); Fuerza.envia(); Comidas.envia(); Segmentos.envia();
-  lanzarInforme(true);
+  traeSitio(); lanzarInforme(true);
 }
 
 {
