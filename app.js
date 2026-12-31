@@ -117,7 +117,7 @@ const App = {
   /* Cambia solo el botón y la hora: no repinta la pantalla ni corta lo que estés haciendo */
   estado() { document.querySelectorAll(".act").forEach(e => { e.outerHTML = this.refresca(); }); },
   hora() {
-    if (actualizando) return "Actualizando"; if (demo()) return "Ejemplo";
+    if (actualizando) return "Cargando"; if (demo()) return "Ejemplo";
     if (!runInforme) return ""; const h = new Date(runInforme.updated_at || runInforme.created_at), d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(h).setHours(0, 0, 0, 0)) / 864e5), t = h.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     return d <= 0 ? t : d === 1 ? "Ayer " + t : h.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + " " + t;
   },
