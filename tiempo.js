@@ -262,8 +262,8 @@ function tiempoHoy() {
   try {
     const S = sitioT() || tiempo?.sitios?.[0]; if (!S || (Date.now() - new Date(S.hecho || tiempo.hecho)) / 36e5 > 30) return "";
     const w = diasT(S).slice(0, 4).map(d => ventanas(S, d, 2, "bici")[0]).filter(Boolean).sort((a, b) => b.nota - a.nota)[0]; if (!w) return "";
-    const d = nomDia(w.dia);
-    return `<a class="card" href="#tiempo" style="text-decoration:none;color:inherit;display:block"><div class="cab"><h2>El tiempo</h2><span class="pill">${esc(S.n)}</span></div><div class="tit" style="margin-top:0">${d[0].toUpperCase() + d.slice(1)}, a las ${hh(w.h)}</div><div class="mut">Tu mejor rato para 2 h de bici estos días: ${num(w.s)}° de sensación, ${num(w.p)} % de lluvia y rachas de ${num(w.racha)} km/h.</div><div class="pie">Ver los próximos días</div></a>`;
+    const d = nomDia(w.dia).split(",")[0];
+    return `<a class="card bal" href="#tiempo"><div class="bcab"><span class="tic" style="--c:#F0B429">${icono("tiempo", 17)}</span><span>Mejor rato</span></div><div class="bval">${hh(w.h)}<span class="bico">${ico(w.c, 30)}</span></div><div class="bsub">${d[0].toUpperCase() + d.slice(1)} · ${num(w.s)}° · viento ${num(w.racha)}</div></a>`;
   } catch (e) { console.error(e); return ""; }
 }
 async function cargarTiempo() {

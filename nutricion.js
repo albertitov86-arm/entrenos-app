@@ -385,6 +385,6 @@ async function nclave(v) {
 function nutricionHoy() {
   try {
     const d = isoDe(new Date()), l = comidasDe(d), s = suma(l), M = metaN(d);
-    return `<a class="card" href="#nutricion" style="text-decoration:none;color:inherit;display:block"><div class="cab"><h2>Nutrición</h2><span class="pill">${l.length ? `${l.length} ${l.length === 1 ? "apunte" : "apuntes"}` : "Sin apuntar"}</span></div><div class="tit" style="margin-top:0">${l.length ? `${num(s.p)} g de proteína de ${M.p[0]}` : "¿Qué has comido hoy?"}</div><div class="mut">${esc(consejoN(d, s, M, l.length))}</div><div class="pie">Apuntar una comida</div></a>`;
+    return `<a class="card bal" href="#nutricion"><div class="bcab"><span class="tic" style="--c:#3DBE5A">${icono("comida", 17)}</span><span>Comidas</span></div>${l.length ? `<div class="bval">${num(s.p)}<small>g de proteína</small></div><div class="bmac">${Object.keys(MAC).map(k => `<div class="bta" title="${MAC[k][0]}"><i style="width:${Math.max(2, Math.min(100, s[k] / M[k][0] * 100))}%;background:${MAC[k][1]}"></i></div>`).join("")}</div>` : `<div class="bval" style="font-size:19px">Apunta algo</div><div class="bsub">Escrito o con foto</div>`}</a>`;
   } catch (e) { console.error(e); return ""; }
 }

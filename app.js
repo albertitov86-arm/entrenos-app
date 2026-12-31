@@ -97,7 +97,7 @@ const Barra = {
     else if (!this.quieto()) a.querySelector("svg").animate?.([{ transform: "scale(.7)" }, { transform: "scale(1.18)", offset: .6 }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
   },
   /* Más profundo (una herramienta de Más) también entra por la derecha */
-  sitio(k) { const i = [...document.querySelectorAll("#rail a")].findIndex(a => a.hash === "#" + k); return i < 0 ? 99 : i; },
+  sitio(k) { const g = App.GRUPO.indexOf(k); if (g > 0) return 3 + g / 10; const i = [...document.querySelectorAll("#rail a")].findIndex(a => a.hash === "#" + k); return i < 0 ? 99 : i; },
   entra() {
     const n = this.sitio(App.ruta()), v = this.ant; this.ant = n; if (v == null || v === n || this.quieto()) return;
     const s = n > v ? 1 : -1, e = $("#v").hidden ? $("#clasica") : $("#v");
@@ -111,7 +111,11 @@ const App = {
   CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", recorridos: "Recorridos", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
   ruta() { return location.hash.slice(1) || "hoy"; },
   modo(m) { $("#v").hidden = m !== "nuevo"; $("#clasica").hidden = m === "nuevo"; },
+  /* Fuerza, Análisis, Pruebas y Mi año viven dentro de Entrenos */
+  GRUPO: ["entrenos", "analizador", "fuerza", "pruebas", "resumen"],
+  refresca() { return `<button class="refr ${actualizando ? "gira" : ""}" onclick="lanzarInforme()" ${actualizando ? "disabled" : ""} aria-label="${actualizando ? "Actualizando, tarda un minuto" : "Actualizar ahora"}" title="${esc(this.cuando())}">${icono("giro", 20)}</button>`; },
   marca(id) {
+    if (this.GRUPO.includes(id)) id = "entrenos";
     document.querySelectorAll("#rail a").forEach(a => {
       const o = a.hash === "#" + id; a.classList.toggle("on", o);
       o ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
@@ -135,7 +139,7 @@ const App = {
   menu() {
     this.modo("nuevo"); this.marca("mas");
     const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", recorridos: "Tus salidas animadas en el mapa, con velocidad, vatios y pulso.", segmentos: "Los KOM de tu zona, tus tiempos y los vatios que piden.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
-    $("#v").innerHTML = `<div class="fecha">Herramientas</div><h1>Más</h1><p class="hechos">Lo que ya usabas en tu app</p><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card conimg" href="#${k}">${icoMenu(k)}<div><div class="tit" style="margin-top:0">${n}</div><div class="mut">${t[k]}</div></div></a>`).join("")}</div>`;
+    $("#v").innerHTML = `<div class="tope"><div><div class="fecha">Herramientas</div><h1>Más</h1></div></div><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}" title="${t[k]}">${icoMenu(k)}<span>${n}</span></a>`).join("")}</div>`;
   },
   clasica(k) {
     tab = k === "metas" ? "resumen" : k; this.modo("viejo"); this.marca("mas");
@@ -194,12 +198,8 @@ async function cargar() {
   const I = {
     hoy: ["Hoy", '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
     salud: ["Salud", '<path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 14.5 12 20 12 20z"/>'],
-    fuerza: ["Fuerza", '<path d="M6 7v10M3 9.500v5M18 7v10M21 9.500v5M6 12h12"/>'],
     calendario: ["Calendario", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
     entrenos: ["Entrenos", '<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l3 8h-7M14 5h2l-1 3"/>'],
-    analizador: ["Analizador", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
-    pruebas: ["Pruebas", '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>'],
-    resumen: ["Resumen del año", '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'],
     mas: ["Más", '<circle cx="5" cy="12" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="19" cy="12" r="1.500"/>']
   };
   $("#rail").innerHTML = '<div class="ini">A</div>' + Object.entries(I).map(([k, [n, d]]) => `<a href="#${k}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${n}</span></a>`).join("");
