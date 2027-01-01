@@ -106,6 +106,14 @@ const Barra = {
 };
 addEventListener("resize", () => Barra.va(false));
 
+/* Esfuerzo percibido, en rpe.json. El motor lo lleva a intervals.icu. */
+const Rpe = Object.assign(Object.create(Fuerza), {
+  archivo: "rpe.json", clave: "p27-ops-rpe", mensaje: "Esfuerzo percibido", hueco: "#rpest", vacio: { rpe: {} }, sangria: 0,
+  base: { rpe: {} }, ops: LS.get("p27-ops-rpe", []), enviando: false, fallo: "", espera: 0, abierto: null, nuevo: {},
+  aplica(b, ops) { const rpe = { ...(b.rpe || {}) }; for (const o of ops) rpe[o.id] = o.v; return { rpe }; },
+  /* Lo recién apuntado manda hasta que el motor lo pasa a intervals.icu; después manda intervals */
+  de(f) { const op = [...this.ops].reverse().find(o => o.id === String(f.id)); return op ? op.v : this.nuevo[f.id] ?? f.rpe ?? this.base.rpe?.[f.id] ?? null; }
+});
 const App = {
   panel: null, datos: null, planes: [],
   CLASICAS: { nutricion: "Nutrición", tiempo: "El tiempo", recorridos: "Recorridos", segmentos: "Segmentos", plan: "Plan", informes: "Informes", consulta: "Consulta", ajustes: "Ajustes", metas: "Metas" },
@@ -187,18 +195,19 @@ async function cargar() {
     App.pintar(true); return;
   }
   const intenta = async (f, def) => { try { return await f(); } catch (e) { return def; } };
-  const [c, p, i, n, pl, fu, nu, sg] = await Promise.all([
+  const [c, p, i, n, pl, fu, nu, sg, rp] = await Promise.all([
     leerArchivo("config.json").catch(e => { toast("No pude leer tus datos: " + e.message, 5000); return null; }),
     intenta(() => leerArchivo("ultimo_plan.json"), null), intenta(() => leerArchivo("informes.json"), null), intenta(() => leerArchivo("panel.json"), null),
-    intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null), intenta(() => Comidas.lee(), null), intenta(() => Segmentos.lee(), null),
+    intenta(leerPlanes, Object.values(LS.get("p27-planes", {}))), intenta(() => Fuerza.lee(), null), intenta(() => Comidas.lee(), null), intenta(() => Segmentos.lee(), null), intenta(() => Rpe.lee(), null),
     intenta(estadoRun, null), intenta(ultimaRunInforme, null), cargarTiempo(), cargarEsfuerzos(), cargarRecorridos()]);
   if (c) { cfg = c.json; cfgSha = c.sha; }
   plan = p?.json ?? null; informes = i?.json ?? []; panel = n?.json ?? null; App.planes = pl;
   if (fu) Fuerza.base = fu.json;
   if (nu) Comidas.base = nu.json;
   if (sg) Segmentos.base = sg.json;
+  if (rp) Rpe.base = rp.json;
   if (!c && !panel) { App.modo("nuevo"); $("#v").innerHTML = `<h1>No he podido leer tus datos.</h1><p class="hechos">Comprueba la conexión a internet y la clave guardada.</p><div class="barra"><button class="btn p" onclick="cargar()">Reintentar</button><a class="volver" href="clasica/">Abrir la versión anterior</a></div>`; return; }
-  App.pintar(true); Fuerza.envia(); Comidas.envia(); Segmentos.envia();
+  App.pintar(true); Fuerza.envia(); Comidas.envia(); Segmentos.envia(); Rpe.envia(); Avisos.repo();
   traeSitio(); lanzarInforme(true);
 }
 

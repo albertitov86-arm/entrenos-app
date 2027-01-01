@@ -278,6 +278,7 @@ function vInformeDetalle(f) {
     ${[["TSS", f.tss], ["NP", f.np && f.np + " W"], ["IF", f.if], ["FC media", f.fc_media]].map(([k, v]) => `<div class="chip"><b>${v ?? "–"}</b><span>${k}</span></div>`).join("")}
   </div>`;
 
+  o += `<div class="card">${vRpe(f)}${panel?.volcado?.entrenos?.[f.id] ? `<p class="ayuda" style="margin-bottom:0">Llegó a intervals.icu ${horaCorta(panel.volcado.entrenos[f.id])}.</p>` : ""}</div>`;
   o += bRecorrido(f.id);
   const A = f.analisis;
   if (A) o += `<div class="card"><p class="res">${esc(A.resumen)}</p></div>` + bClaves(A.claves) + bPrevio(A.previo);
@@ -329,7 +330,6 @@ function vInformeDetalle(f) {
   if (f.logros?.length && !A) o += `<h2>Lo mejor</h2><div class="card"><ul class="lista ok">${f.logros.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
   if (f.mejoras?.length && !A) o += `<h2>A mejorar</h2><div class="card"><ul class="lista mej">${f.mejoras.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
   if (f.proxima) o += `<div class="card proxima"><b>Para la próxima</b><div>${esc(f.proxima)}</div></div>`;
-  if (A && f.rpe == null) o += `<p class="ayuda">Si apuntas el esfuerzo percibido (RPE) en intervals.icu, el próximo análisis será más fino.</p>`;
   return o;
 }
 

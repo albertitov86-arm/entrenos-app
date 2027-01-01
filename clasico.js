@@ -79,7 +79,7 @@ async function lanzarInforme(auto = false) {
   actualizando = true; avisa();
   try {
     const prev = await ultimaRunInforme(), viva = prev && prev.status !== "completed", id0 = prev?.id || 0;
-    if (auto && !viva && runInforme && Date.now() - new Date(runInforme.updated_at) < 3 * 60000) return;
+    if (auto === true && !viva && runInforme && Date.now() - new Date(runInforme.updated_at) < 3 * 60000) return;
     if (!viva) {
       ramaGH ||= (await gh(repo())).default_branch;
       await gh(`${repo()}/actions/workflows/informe.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: ramaGH }) });
@@ -276,6 +276,7 @@ function vAjustes() {
       <label>Inicio de la preparación (bloques 3+1)</label><input type="date" value="${esc(a.inicio_preparacion)}" onchange="cfg.atleta.inicio_preparacion=this.value">
       <div class="btns" style="grid-template-columns:1fr;margin-top:14px"><button class="b pri" onclick="guardarConfig('Ajustes actualizados desde la app')">Guardar</button></div>
     </div>
+    <h2>Avisos en el móvil</h2>${vAvisos()}
     <h2>Conexión con GitHub</h2><div class="card">
       <label>Usuario de GitHub</label><input id="c-owner" value="${esc(conn.owner)}" autocapitalize="off" autocomplete="off">
       <label>Repositorio privado del planificador</label><input id="c-repo" value="${esc(conn.repo)}" autocapitalize="off">
