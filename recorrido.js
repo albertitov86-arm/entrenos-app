@@ -3,6 +3,7 @@
    ICONOS de los apartados
    ===================================================================== */
 const DIB = {
+  pesa: '<path d="M3 12h2.500M18.500 12H21M7.500 6.500v11M16.500 6.500v11M5.500 9v6M18.500 9v6M7.500 12h9"/>',
   comida: '<path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 12.500V21M17 21v-7h-2.500V8c0-3 1.500-5 2.500-5z"/>',
   tiempo: '<circle cx="8.500" cy="8.500" r="3"/><path d="M8.500 2v1.500M2 8.500h1.500M4 4l1 1M13 4l-1 1"/><path d="M9 20h8.500a3.500 3.500 0 0 0 .4-7A5 5 0 0 0 8.600 14 3 3 0 0 0 9 20z"/>',
   monte: '<path d="M2 20 9 7l4 7 2.500-4L22 20z"/><path d="M9 7V2.500l4 1.500-4 1.500"/>',
@@ -31,7 +32,7 @@ const RUEDA = `<svg class="rueda" width="26" height="26" viewBox="0 0 26 26" fil
 const icono = (k, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[k]}</svg>`;
 const DEP_I = { Carretera: "bici", Gravel: "bici", MTB: "bici", Rodillo: "bici", "Bici eléctrica": "bici", Correr: "correr", Nadar: "nadar", Fuerza: "musculo", HIIT: "rayo", Fútbol: "balon", Senderismo: "andar", Caminar: "andar", Kayak: "remo", Remo: "remo", Tenis: "raqueta", Pádel: "raqueta" };
 const icoDep = (t, n = 15) => icono(DEP_I[t] || "pulso", n);
-const MENU_I = { nutricion: ["comida", "#3DBE5A"], tiempo: ["tiempo", "#F0B429"], recorridos: ["ruta", "#6B93FF"], segmentos: ["monte", "#EC835A"], plan: ["plan", "#9085E9"], informes: ["informe", "#3987E5"], consulta: ["charla", "#D55181"], ajustes: ["ajustes", "#A3A19C"], metas: ["diana", "#F0605A"] };
+const MENU_I = { hierro: ["pesa", "#EC835A"], nutricion: ["comida", "#3DBE5A"], tiempo: ["tiempo", "#F0B429"], recorridos: ["ruta", "#6B93FF"], segmentos: ["monte", "#EC835A"], plan: ["plan", "#9085E9"], informes: ["informe", "#3987E5"], consulta: ["charla", "#D55181"], ajustes: ["ajustes", "#A3A19C"], metas: ["diana", "#F0605A"] };
 const icoMenu = k => MENU_I[k] ? `<span class="icm" style="--c:${MENU_I[k][1]}">${icono(MENU_I[k][0], 24)}</span>` : "";
 /* Cada título de apartado lleva el dibujo de su tema. Manda la primera coincidencia. */
 const TEMAS = [[/^sue[nñ]o$/i, "luna"], [/^bater/i, "rayo"], [/[uú]ltimas salidas/i, "bici"], [/^sesi[oó]n de hoy/i, "bici"], [/cada d[ií]a del a/i, "plan"], [/nutrici|has comido/i, "comida"], [/apuntar|apunta tu|revisa antes/i, "lapiz"], [/ponerte/i, "camiseta"], [/hora a hora|tiempos de paso|tiempo en zonas|horas por|minutos/i, "reloj"], [/el tiempo|pr[oó]ximos d[ií]as/i, "tiempo"], [/aire libre|pasos por aqu[ií]|recorrido/i, "ruta"], [/pr[oó]xima(s)? sesi|cumplimiento|^sesiones|[uú]ltimos 7|(tu|esta) semana|plan\b/i, "plan"],

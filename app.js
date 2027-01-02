@@ -154,7 +154,7 @@ const App = {
   menu() {
     this.modo("nuevo"); this.marca("mas");
     const t = { nutricion: "Apunta lo que comes, escrito o con foto, y mira cómo vas.", tiempo: "Cuándo salir, hacia dónde y cómo te afectó el viento en cada salida.", recorridos: "Tus salidas animadas en el mapa, con velocidad, vatios y pulso.", segmentos: "Los KOM de tu zona, tus tiempos y los vatios que piden.", plan: "Sesiones de la semana en vatios. Vista previa y envío a Garmin.", informes: "Análisis de cada salida: bloques, zonas y qué mejorar.", consulta: "Prepara una pregunta con tus datos y ábrela en Claude.", ajustes: "Pruebas, lesiones, días de entreno y conexión.", metas: "Kilómetros, horas e intensidad por semana, mes y año." };
-    $("#v").innerHTML = `<div class="tope"><div><div class="fecha">Herramientas</div><h1>Más</h1></div></div><div class="menu">${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}" title="${t[k]}">${icoMenu(k)}<span>${n}</span></a>`).join("")}</div>`;
+    $("#v").innerHTML = `<div class="tope"><div><div class="fecha">Herramientas</div><h1>Más</h1></div></div><div class="menu"><a class="card" href="fuerza/" title="Plan de fuerza, WOD y pump en casa.">${icoMenu("hierro")}<span>Hierro</span></a>${Object.entries(this.CLASICAS).map(([k, n]) => `<a class="card" href="#${k}" title="${t[k]}">${icoMenu(k)}<span>${n}</span></a>`).join("")}</div>`;
   },
   clasica(k) {
     tab = k === "metas" ? "resumen" : k; this.modo("viejo"); this.marca("mas");
